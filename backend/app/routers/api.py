@@ -128,11 +128,11 @@ async def chat_stream(body: ChatRequest):
         try:
             async for token in ollama.stream(messages, body.model or _selected_model):
                 parts.append(token)
-                yield f"data: {json.dumps({'token': token})}\\n\\n"
+                yield f"data: {json.dumps({'token': token})}\n\n"
             answer = "".join(parts)
             save_message(body.conversation_id, "assistant", answer)
-            yield f"data: {json.dumps({'done': True})}\\n\\n"
+            yield f"data: {json.dumps({'done': True})}\n\n"
         except OllamaError as exc:
-            yield f"data: {json.dumps({'error': str(exc)})}\\n\\n"
+            yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
