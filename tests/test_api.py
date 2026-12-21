@@ -1,0 +1,22 @@
+from fastapi.testclient import TestClient
+from backend.app.main import app
+from backend.app.db.database import initialize_database
+
+def test_health_shape():
+    initialize_database()
+    with TestClient(app) as client:
+        response = client.get("/health")
+        assert response.status_code == 200
+        assert response.json()["service"] == "AURA API"
+
+def test_conversation_lifecycle():
+    initialize_database()
+    with TestClient(app) as client:
+        created = client.post("/api/conversations")
+        assert created.status_code == 200
+        conversation_id = created.json()["id"]
+        messages = client.get(f"/api/conversations/{conversation_id}/messages")
+        assert messages.status_code == 200
+        assert messages.json()["messages"] == []
+        deleted = client.delete(f"/api/conversations/{conversation_id}")
+        assert deleted.json()["deleted"] is True
