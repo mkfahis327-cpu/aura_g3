@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#090b12">
+  <title>AURA — AI Assistant</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div class="brand"><div class="brand-mark">A</div><div><strong>AURA</strong><small>INTELLIGENCE SYSTEM</small></div></div>
+      <button id="new-chat" class="new-chat">＋ New conversation</button>
+      <div class="side-label">WORKSPACE</div>
+      <div id="conversation-list" class="conversation-list"></div>
+      <div class="sidebar-footer"><span class="status-dot"></span><span id="connection">Checking local AI…</span></div>
+    </aside>
+    <main class="main">
+      <header class="topbar"><div><span class="eyebrow">PERSONAL AI SYSTEM</span><h1>Workspace</h1></div><select id="model-select" aria-label="AI model"><option>Loading models…</option></select></header>
+      <section id="messages" class="messages">
+        <div class="welcome"><div class="orb">✳</div><p class="eyebrow">AURA / PHASE 01</p><h2>Intelligence begins here.</h2><p>Your local AI workspace is ready. Ask a question, explore an idea, or start building.</p><div class="suggestions"><button>Explain how neural networks learn</button><button>Help me plan a software project</button><button>Review a Python function</button></div></div>
+      </section>
+      <form id="chat-form" class="composer"><textarea id="prompt" rows="1" placeholder="Message AURA…" required></textarea><button id="send" type="submit" aria-label="Send message">↑</button><div class="composer-note">AURA can make mistakes. Verify important information.</div></form>
+    </main>
+  </div>
+  <script src="/static/app.js"></script>
+</body>
+</html>
