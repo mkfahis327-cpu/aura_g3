@@ -1,25 +1,22 @@
-# AURA — Phase 1 Foundation
+# AURA — Autonomous Understanding, Reasoning and Action
 
-AURA is an AI-powered assistant foundation designed to grow into a system that can perceive its environment, reason, create virtual representations, and act through specialized agents and simulations.
+AURA is a local-first AI system intended to perceive its environment, reason over context, maintain a virtual representation of the world, and coordinate actions through permission-controlled agents.
 
-This repository contains **Phase 1: the reliable local AI foundation**.
+## Repository milestone: Phases 1–8 foundation
 
-## Phase 1 scope
-- FastAPI backend and health endpoint
-- Ollama connection and model discovery/selection
-- SQLite conversation and message persistence
-- Chat API with normal and Server-Sent Events streaming responses
-- Lightweight browser chat interface
-- Environment-based configuration and basic tests
+This repository contains a working Phase 1 chat foundation plus extensible platform foundations for the eight-phase, 128-step roadmap. **It is not a claim that every optional model, camera, microphone, Webots world, Android app or hardware device has been integrated and tested.** See [the detailed roadmap and implementation status](docs/ROADMAP_PHASES_1_TO_8.md).
 
-> Vision, voice, autonomous tools, multi-agent orchestration, Webots, robotics, and hardware control are later phases. They are not represented as completed features here.
+### Current capabilities
+- FastAPI API, SQLite conversation persistence, Ollama chat and SSE streaming.
+- Provider interface/manager with Ollama and configured OpenAI-compatible cloud providers. Cloud calls are explicit; no automatic cloud billing.
+- Optional local speech-to-text (faster-whisper) and text-to-speech (pyttsx3) endpoints.
+- Image upload validation and optional OpenCV image metadata inspection.
+- Persistent 3D world-entity records with coordinates, confidence, properties and timestamps.
+- Webots integration status boundary, specialist agent registry and approval-gated planning.
+- Android/device event ingestion, optional shared token, audit log and Docker baseline.
 
-## Requirements
-- Python 3.10+
-- Ollama installed and running (default: `http://127.0.0.1:11434`)
-- A downloaded Ollama model, e.g. `ollama pull llama3.2:3b`
+## Windows 11 setup
 
-## Run on Windows
 ```powershell
 git clone https://github.com/mkfahis327-cpu/aura_g3.git
 cd aura_g3
@@ -31,9 +28,10 @@ ollama pull llama3.2:3b
 uvicorn backend.app.main:app --reload
 ```
 
-Open http://127.0.0.1:8000. API docs: http://127.0.0.1:8000/docs.
+Open http://127.0.0.1:8000 and API docs at http://127.0.0.1:8000/docs.
 
-## Run on Linux / WSL2
+## WSL2 / Linux
+
 ```bash
 git clone https://github.com/mkfahis327-cpu/aura_g3.git
 cd aura_g3
@@ -45,46 +43,27 @@ ollama pull llama3.2:3b
 uvicorn backend.app.main:app --reload
 ```
 
-## Configuration
-Edit `.env`:
-- `AURA_OLLAMA_URL`: Ollama base URL
-- `AURA_DEFAULT_MODEL`: default model name
-- `AURA_DATABASE_PATH`: SQLite database path
-- `AURA_REQUEST_TIMEOUT`: model request timeout in seconds
-
-## API
-- `GET /health`
-- `GET /api/models`
-- `GET /api/models/current`
-- `POST /api/models/select` with `{"model":"llama3.2:3b"}`
-- `GET /api/conversations`
-- `POST /api/conversations`
-- `GET /api/conversations/{id}/messages`
-- `DELETE /api/conversations/{id}`
-- `POST /api/chat`
-- `POST /api/chat/stream` (SSE)
+## Optional components
+Install only what you need:
+- Voice: `pip install faster-whisper pyttsx3`
+- Vision metadata: `pip install opencv-python`
+- Webots: install Webots separately and implement/configure its controller bridge.
 
 ## Tests
+
 ```bash
 pytest -q
 ```
 
-## Project layout
-```
-backend/app/
-  core/config.py
-  db/database.py
-  services/ollama.py
-  routers/
-  main.py
-frontend/
-tests/
-```
+## API highlights
+- `/health`, `/docs`
+- `/api/chat`, `/api/chat/stream`
+- `/api/models`, `/api/providers`, `/api/providers/generate`
+- `/api/voice/transcribe`, `/api/voice/speak`
+- `/api/vision/inspect`
+- `/api/world/entities`, `/api/simulation/status`
+- `/api/agents`, `/api/agents/plan`
+- `/api/android/events`, `/api/audit`, `/api/system/capabilities`
 
-## Roadmap
-- **Phase 1:** Stable local AI foundation (this repository milestone)
-- **Phase 1.5:** Provider-independent AI architecture and simulation foundation
-- **Phase 2+:** Voice, vision, agents, memory expansion, proactive monitoring, Webots, and device integrations
-
-## License
-MIT
+## Security
+Read [docs/SECURITY.md](docs/SECURITY.md). Never commit real API keys. The agent baseline proposes plans but does not run arbitrary commands or control physical actuators. Do not expose the development server publicly without authentication, HTTPS and firewall controls.
