@@ -1,0 +1,104 @@
+import os
+import tempfile
+from pathlib import Path
+from fastapi import APIRouter, HTTPException, Header, UploadFile, File
+from pydantic import BaseModel, Field
+from backend.app.providers.manager import provider_manager
+from backend.app.providers.base import AIRequest
+from backend.app.security.secrets import safe_config_status
+from backend.app.agents.registry import registry
+from backend.app.agents.orchestrator import orchestrator
+from backend.app.world.models import WorldEntity
+from backend.app.world.store import upsert_entity, list_entities
+from backend.app.observability.audit import record_event, recent_events
+from backend.app.integrations.android import record_device_event
+
+router = APIRouter(prefix="/api")
+class AgentRun(BaseModel):
+    goal: str = Field(min_length=1,max_length=4000)
+class DeviceEvent(BaseModel):
+    device_id: str = Field(min_length=1,max_length=100)
+    event_type: str = Field(min_length=1,max_length=100)
+    payload: dict = Field(default_factory=dict)
+class ProviderRequest(BaseModel):
+    provider: str = Field(min_length=1,max_length=40)
+    model: str | None = None
+    message: str = Field(min_length=1,max_length=10000)
+
+@router.get("/system/capabilities")
+async def capabilities():
+    return {"product":"AURA","meaning":"Autonomous Understanding, Reasoning and Action",
+      "phases":{"1":"Foundation & Local AI Brain","2":"Voice Intelligence",
+      "3":"Computer Vision & Visual Intelligence","4":"3D Digital Twin",
+      "5":"Simulation & Environment Control","6":"Multi-Agent Intelligence",
+      "7":"Android Integration & Proactive Intelligence","8":"Final Integration, Security & Deployment"},
+      "providers":await provider_manager.availability(),
+      "optional":{"voice":"faster-whisper / pyttsx3","vision":"opencv-python","simulation":"Webots"}}
+
+@router.get("/providers")
+async def providers():
+    return {"providers":await provider_manager.availability(),"configured":provider_manager.available_names(),
+            "secrets":safe_config_status(),"default":os.getenv("AURA_DEFAULT_PROVIDER","ollama")}
+
+@router.post("/providers/generate")
+async def provider_generate(body: ProviderRequest):
+    try:
+        answer=await provider_manager.generate(AIRequest(messages=[{"role":"user","content":body.message}],model=body.model),body.provider)
+        record_event("provider.generate",{"provider":body.provider})
+        return {"provider":body.provider,"model":body.model,"response":answer}
+    except (ValueError,KeyError) as exc: raise HTTPException(400,str(exc))
+    except Exception as exc: raise HTTPException(502,f"Provider request failed: {type(exc).__name__}")
+
+@router.get("/agents")
+async def agents(): return {"agents":registry.list()}
+
+@router.post("/agents/plan")
+async def agent_plan(body: AgentRun):
+    result=orchestrator.plan(body.goal)
+    record_event("agent.plan",{"agent":result["agent"]})
+    return result
+
+@router.get("/world/entities")
+async def world_entities():
+    entities=list_entities()
+    return {"entities":entities,"count":len(entities)}
+
+@router.post("/world/entities")
+async def world_upsert(body: WorldEntity):
+    result=upsert_entity(body)
+    record_event("world.entity.upsert",{"id":body.id,"kind":body.kind})
+    return result
+
+@router.get("/simulation/status")
+async def simulation_status():
+    configured=bool(os.getenv("WEBOTS_HOME") or os.getenv("AURA_WEBOTS_URL"))
+    return {"configured":configured,"engine":"Webots","connected":False,
+            "message":"Adapter boundary is ready; a Webots controller bridge is required for live state."}
+
+@router.post("/android/events")
+async def android_event(body: DeviceEvent, x_aura_device_token: str | None=Header(default=None)):
+    expected=os.getenv("AURA_DEVICE_TOKEN")
+    if expected and x_aura_device_token != expected: raise HTTPException(401,"Invalid device token")
+    result=record_device_event(body.device_id,body.event_type,body.payload)
+    record_event("android.event",{"device_id":body.device_id,"event_type":body.event_type})
+    return result
+
+@router.get("/audit")
+async def audit(limit: int=50): return {"events":recent_events(limit)}
+
+@router.post("/vision/inspect")
+async def vision_inspect(file: UploadFile=File(...)):
+    if file.content_type not in ("image/jpeg","image/png","image/webp"): raise HTTPException(415,"Upload a JPEG, PNG or WebP image.")
+    suffix=Path(file.filename or "upload.jpg").suffix or ".jpg"
+    data=await file.read()
+    if len(data)>10_000_000: raise HTTPException(413,"Image exceeds 10 MB.")
+    with tempfile.NamedTemporaryFile(suffix=suffix,delete=False) as tmp:
+        tmp.write(data); path=tmp.name
+    try:
+        from backend.app.vision.service import inspect_image
+        result=inspect_image(path)
+        record_event("vision.inspect",{"width":result["width"],"height":result["height"]})
+        return result
+    except (RuntimeError,ValueError) as exc: raise HTTPException(501,str(exc))
+    finally:
+        Path(path).unlink(missing_ok=True)
