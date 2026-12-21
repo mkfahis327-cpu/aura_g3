@@ -1,4 +1,6 @@
 import os
+from dotenv import load_dotenv
+load_dotenv()
 from backend.app.providers.base import AIProvider, AIRequest
 from backend.app.providers.ollama_provider import OllamaProvider
 from backend.app.providers.openai_compatible import OpenAICompatibleProvider
