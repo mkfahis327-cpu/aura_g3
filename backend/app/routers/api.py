@@ -2,7 +2,7 @@ import json
 import uuid
 from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import StreamingResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from backend.app.core.config import get_settings
 from backend.app.db.database import get_connection
 from backend.app.services.ollama import OllamaService, OllamaError
@@ -145,6 +145,14 @@ class ChatRequest(BaseModel):
     model: str | None = None
     provider: str = Field(default="ollama", min_length=1, max_length=40)
 
+    @field_validator("message")
+    @classmethod
+    def normalize_message(cls, value: str) -> str:
+        value = value.strip()
+        if not value:
+            raise ValueError("Message cannot be blank")
+        return value
+
 class SelectModelRequest(BaseModel):
     model: str = Field(min_length=1, max_length=200)
 
@@ -277,6 +285,10 @@ def save_message(conversation_id: str, role: str, content: str) -> None:
 
 @router.post("/chat")
 async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
+    try:
+        provider_manager.get(body.provider)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     ensure_conversation(body.conversation_id)
     with get_connection() as conn:
         history = conn.execute(
@@ -286,10 +298,6 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
-    try:
-        provider_manager.get(body.provider)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
     await update_conversation_title_if_new(body.conversation_id, body.message, body.provider, body.model or _selected_model)
     try:
         capabilities = await get_runtime_capability_context()
@@ -305,6 +313,10 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
 
 @router.post("/chat/stream")
 async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
+    try:
+        provider_manager.get(body.provider)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     ensure_conversation(body.conversation_id)
     with get_connection() as conn:
         history = conn.execute(
