@@ -19,13 +19,15 @@ def test_chat_injects_aura_identity_and_runtime_capabilities(monkeypatch):
             "simulation": {"connected": False},
         }
 
-    async def fake_generate(messages, model):
-        captured["messages"] = messages
-        captured["model"] = model
+    async def fake_generate(request, provider=None):
+        if "Create a concise title" in request.messages[-1]["content"]:
+            return "AURA Capability Overview"
+        captured["messages"] = request.messages
+        captured["model"] = request.model
         return "AURA test response"
 
     monkeypatch.setattr(api, "get_runtime_capability_context", fake_capabilities)
-    monkeypatch.setattr(api.ollama, "generate", fake_generate)
+    monkeypatch.setattr(api.provider_manager, "generate", fake_generate)
 
     with TestClient(app) as client:
         response = client.post(
@@ -55,13 +57,17 @@ def test_chat_stream_injects_runtime_capabilities_and_persists_response(monkeypa
     async def fake_capabilities():
         return {"simulation": {"connected": False}}
 
-    async def fake_stream(messages, model):
-        captured["messages"] = messages
+    async def fake_generate(request, provider=None):
+        return "AURA Streaming Overview"
+
+    async def fake_stream(request, provider=None):
+        captured["messages"] = request.messages
         yield "AURA "
         yield "streamed response"
 
     monkeypatch.setattr(api, "get_runtime_capability_context", fake_capabilities)
-    monkeypatch.setattr(api.ollama, "stream", fake_stream)
+    monkeypatch.setattr(api.provider_manager, "generate", fake_generate)
+    monkeypatch.setattr(api.provider_manager, "stream", fake_stream)
 
     with TestClient(app) as client:
         response = client.post(
