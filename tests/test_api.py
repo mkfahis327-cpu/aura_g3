@@ -49,3 +49,13 @@ def test_conversation_rename_and_title_generation():
         assert missing.status_code == 404
 
         assert client.delete(f"/api/conversations/{conversation_id}").status_code == 200
+
+
+def test_provider_catalog_and_blank_chat_validation():
+    with TestClient(app) as client:
+        providers = client.get("/api/providers")
+        assert providers.status_code == 200
+        assert "ollama" in providers.json()["providers"]
+        assert "OPENAI_API_KEY" not in providers.text
+        blank = client.post("/api/chat/stream", json={"message": "   "})
+        assert blank.status_code == 422
