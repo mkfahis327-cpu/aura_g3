@@ -81,7 +81,7 @@ pytest -q
 
 ## API highlights
 - `/health`, `/docs`
-- `/api/chat`, `/api/chat/stream`
+- `/api/chat`, `/api/chat/stream`, `/api/intent/classify
 - `/api/memories`, `/api/memories/search`, `/api/memories/settings`
 - `/api/models`, `/api/providers`, `/api/providers/generate`
 - `/api/voice/transcribe`, `/api/voice/speak`
