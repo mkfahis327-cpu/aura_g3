@@ -169,7 +169,7 @@ async def models():
     try:
         found = await ollama.list_models()
         return {"models": [{"name": m.get("name"), "size": m.get("size")} for m in found]}
-    except OllamaError as exc:
+    except Exception as exc:
         raise HTTPException(503, str(exc))
 
 @router.get("/models/current")
@@ -181,7 +181,7 @@ async def select_model(body: SelectModelRequest):
     global _selected_model
     try:
         names = [m.get("name") for m in await ollama.list_models()]
-    except OllamaError as exc:
+    except Exception as exc:
         raise HTTPException(503, str(exc))
     if body.model not in names:
         raise HTTPException(400, f"Model '{body.model}' is not installed in Ollama")
@@ -297,8 +297,8 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
         memory_context = retrieve_relevant_memories(memory_query)
         prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
         answer = await provider_manager.generate(AIRequest(messages=prompt_messages, model=body.model or _selected_model), provider=body.provider)
-    except OllamaError as exc:
-        raise HTTPException(503, f"AI provider error: {exc}")
+    except Exception as exc:
+        raise HTTPException(503, f"AI provider error: {exc}") from exc
     save_message(body.conversation_id, "assistant", answer)
     background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model)
     return {"response": answer, "conversation_id": body.conversation_id, "model": body.model or _selected_model}
@@ -334,7 +334,7 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
             save_message(body.conversation_id, "assistant", answer)
             background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model)
             yield f"data: {json.dumps({'done': True})}\n\n"
-        except OllamaError as exc:
+        except Exception as exc:
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream", background=background_tasks)
