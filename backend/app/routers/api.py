@@ -223,7 +223,8 @@ async def chat_stream(body: ChatRequest):
         parts = []
         try:
             capabilities = await get_runtime_capability_context()
-            memory_context = retrieve_relevant_memories(body.message)
+            memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
+            memory_context = retrieve_relevant_memories(memory_query)
             prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
             async for token in ollama.stream(prompt_messages, body.model or _selected_model):
                 parts.append(token)
