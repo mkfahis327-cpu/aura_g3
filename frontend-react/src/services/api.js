@@ -87,3 +87,14 @@ export async function updateMemory(id, changes) {
 export async function deleteMemory(id) {
   return (await request(`/api/memories/${encodeURIComponent(id)}`, {method:"DELETE"})).json();
 }
+
+export async function getMemorySettings() {
+  return (await request("/api/memories/settings")).json();
+}
+export async function updateMemorySettings(settings) {
+  return (await request("/api/memories/settings", {
+    method: "PUT",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(settings),
+  })).json();
+}
