@@ -68,14 +68,16 @@ export async function selectModel(modelName) {
   const data=await (await request("/api/models/select",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:modelName})})).json();
   return {active_model:data.model};
 }
-export async function getMemories(category = null) {
+export async function getMemories(category = null, source = null) {
   const params = new URLSearchParams();
   if (category) params.set("category", category);
+  if (source) params.set("source", source);
   return (await request(`/api/memories?${params.toString()}`)).json();
 }
-export async function searchMemories(query, category = null) {
+export async function searchMemories(query, category = null, source = null) {
   const params = new URLSearchParams({q: query});
   if (category) params.set("category", category);
+  if (source) params.set("source", source);
   return (await request(`/api/memories/search?${params.toString()}`)).json();
 }
 export async function createMemory(memory) {
