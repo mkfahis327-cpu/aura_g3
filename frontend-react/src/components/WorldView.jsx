@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { Box, CircleHelp, Maximize2, RotateCcw } from "lucide-react";
@@ -6,8 +6,8 @@ import "./WorldView.css";
 
 export default function WorldView({ backendOnline }) {
   const mountRef = useRef(null);
-  const [objects, setObjects] = useState(5);
-  const [view, setView] = useState("orbit");
+  const cameraRef = useRef(null);
+  const controlsRef = useRef(null);
 
   useEffect(() => {
     const host = mountRef.current;
@@ -67,6 +67,8 @@ export default function WorldView({ backendOnline }) {
     scene.add(group);
 
     const controls = new OrbitControls(camera, renderer.domElement);
+    cameraRef.current = camera;
+    controlsRef.current = controls;
     controls.enableDamping = true;
     controls.target.set(0, 0.5, 0);
     controls.maxPolarAngle = Math.PI / 2.02;
@@ -98,6 +100,8 @@ export default function WorldView({ backendOnline }) {
       cancelAnimationFrame(animationId);
       observer.disconnect();
       controls.dispose();
+      cameraRef.current = null;
+      controlsRef.current = null;
       scene.traverse((item) => {
         if (item.geometry) item.geometry.dispose();
         if (item.material) {
@@ -111,44 +115,8 @@ export default function WorldView({ backendOnline }) {
   }, []);
 
   function resetView() {
-    setView("orbit");
-    const canvas = mountRef.current?.querySelector("canvas");
-    if (canvas) canvas.dispatchEvent(new Event("aura-reset-view"));
-    // Re-mounting the scene restores its default camera.
-    setObjects((value) => value + 1);
+    if (!cameraRef.current || !controlsRef.current) return;
+    cameraRef.current.position.set(9, 8, 11);
+    controlsRef.current.target.set(0, 0.5, 0);
+    controlsRef.current.update();
   }
-
-  return (
-    <section className="aura-world-page">
-      <header className="aura-world-header">
-        <div>
-          <div className="aura-world-eyebrow">AURA ENVIRONMENT / PREVIEW</div>
-          <h1>3D World</h1>
-          <p>Interactive virtual environment for AURA's digital-twin and simulation workspace.</p>
-        </div>
-        <div className="aura-world-status"><span /> Browser 3D renderer</div>
-      </header>
-      <div className="aura-world-layout">
-        <div className="aura-world-viewport">
-          <div className="aura-world-toolbar">
-            <span><Box size={14} /> WORLD VIEWPORT</span>
-            <button type="button" onClick={resetView} title="Reset scene"><RotateCcw size={15} /></button>
-          </div>
-          <div className="aura-world-canvas" ref={mountRef} key={objects} />
-          <div className="aura-world-hint"><Maximize2 size={13} /> Drag to orbit · Scroll to zoom · Right-drag to pan</div>
-        </div>
-        <aside className="aura-world-panel">
-          <div className="aura-world-panel-title">Scene overview</div>
-          <div className="aura-world-stat"><span>Scene</span><strong>Default environment</strong></div>
-          <div className="aura-world-stat"><span>Objects</span><strong>5 primitives</strong></div>
-          <div className="aura-world-stat"><span>Renderer</span><strong>Three.js / WebGL</strong></div>
-          <div className="aura-world-divider" />
-          <div className="aura-world-panel-title">Simulation bridge</div>
-          <div className="aura-world-bridge"><span className="aura-world-dot" /> Webots not connected</div>
-          <p className="aura-world-note">This is a frontend 3D preview. Live Webots synchronization, physics, sensors and robot control require a simulation bridge and are not enabled yet.</p>
-          <div className="aura-world-help"><CircleHelp size={15} /> Use mouse controls to explore the scene.</div>
-        </aside>
-      </div>
-    </section>
-  );
-}
