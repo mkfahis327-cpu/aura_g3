@@ -326,10 +326,6 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
-    try:
-        provider_manager.get(body.provider)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
     await update_conversation_title_if_new(body.conversation_id, body.message, body.provider, body.model or _selected_model)
 
     async def events():
