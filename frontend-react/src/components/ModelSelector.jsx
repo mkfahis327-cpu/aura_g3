@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, RefreshCw } from "lucide-react";
-import { getModels, selectModel } from "../services/api";
+import { getModels, selectModel, getProviders } from "../services/api";
 
-function ModelSelector({ activeModel, onModelChange, backendOnline }) {
+function ModelSelector({ activeModel, onModelChange, activeProvider = "ollama", onProviderChange, backendOnline }) {
   const [models, setModels] = useState([]);
+  const [providers, setProviders] = useState(["ollama"]);
   const [loading, setLoading] = useState(true);
   const [switching, setSwitching] = useState(false);
   const [error, setError] = useState("");
@@ -15,7 +16,8 @@ function ModelSelector({ activeModel, onModelChange, backendOnline }) {
       setLoading(true);
       setError("");
       try {
-        const data = await getModels();
+        const [data, providerData] = await Promise.all([getModels(), getProviders()]);
+        if (!cancelled) setProviders(providerData.providers || ["ollama"]);
         if (!cancelled) {
           setModels(data.models || []);
           if (data.active_model && onModelChange) {
@@ -39,6 +41,17 @@ function ModelSelector({ activeModel, onModelChange, backendOnline }) {
       cancelled = true;
     };
   }, [backendOnline, onModelChange]);
+
+  function handleProviderChange(event) {
+    const selected = event.target.value;
+    onProviderChange?.(selected);
+    if (selected !== "ollama") {
+      const defaults = {openai: "gpt-4o-mini", groq: "llama-3.3-70b-versatile", gemini: "gemini-2.0-flash", claude: "claude-3-5-haiku-latest"};
+      onModelChange?.(defaults[selected] || "");
+    } else {
+      onModelChange?.(models[0] || "llama3.2:3b");
+    }
+  }
 
   async function handleChange(event) {
     const selected = event.target.value;
