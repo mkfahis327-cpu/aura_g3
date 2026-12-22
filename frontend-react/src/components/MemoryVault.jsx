@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { Database, Plus, Search, Trash2, RefreshCw } from "lucide-react";
-import { getMemories, searchMemories, createMemory, deleteMemory } from "../services/api";
+import { Database, Plus, Search, Trash2, RefreshCw, Pencil } from "lucide-react";
+import { getMemories, searchMemories, createMemory, updateMemory, deleteMemory } from "../services/api";
 
 const PREVIEW_MEMORIES = [
   {
@@ -127,6 +127,30 @@ function MemoryVault({ backendOnline }) {
       setError(err.message);
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleEdit(memory) {
+    if (!backendOnline) {
+      setError("Editing preview memories is unavailable. Connect the AURA backend first.");
+      return;
+    }
+    const key = window.prompt("Memory key", memory.key);
+    if (key === null) return;
+    const text = window.prompt("Memory content", memory.content);
+    if (text === null) return;
+    const importanceText = window.prompt("Importance (1-10)", String(memory.importance ?? 5));
+    if (importanceText === null) return;
+    const importance = Number(importanceText);
+    if (!key.trim() || !text.trim() || !Number.isInteger(importance) || importance < 1 || importance > 10) {
+      setError("Enter a non-empty key/content and an importance from 1 to 10.");
+      return;
+    }
+    try {
+      await updateMemory(memory.id, {key: key.trim(), content: text.trim(), importance});
+      await loadList(category, query);
+    } catch (err) {
+      setError(err.message);
     }
   }
 
@@ -313,6 +337,14 @@ function MemoryVault({ backendOnline }) {
                       <span className="bw-pill font-mono">{mem.source || "manual"}</span>
                     </div>
 
+                    <button
+                      type="button"
+                      className="bw-conv-delete"
+                      onClick={() => handleEdit(mem)}
+                      title="Edit memory"
+                    >
+                      <Pencil size={14} />
+                    </button>
                     <button
                       type="button"
                       className="bw-conv-delete"

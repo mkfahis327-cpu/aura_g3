@@ -68,8 +68,22 @@ export async function selectModel(modelName) {
   const data=await (await request("/api/models/select",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:modelName})})).json();
   return {active_model:data.model};
 }
-// The current backend does not expose memory CRUD routes yet. Keep the UI explicit rather than faking persistence.
-export async function getMemories() { throw new Error("Memory Vault API is not exposed by this backend version yet."); }
-export async function searchMemories() { throw new Error("Memory search API is not exposed by this backend version yet."); }
-export async function createMemory() { throw new Error("Memory creation API is not exposed by this backend version yet."); }
-export async function deleteMemory() { throw new Error("Memory deletion API is not exposed by this backend version yet."); }
+export async function getMemories(category = null) {
+  const params = new URLSearchParams();
+  if (category) params.set("category", category);
+  return (await request(`/api/memories?${params.toString()}`)).json();
+}
+export async function searchMemories(query, category = null) {
+  const params = new URLSearchParams({q: query});
+  if (category) params.set("category", category);
+  return (await request(`/api/memories/search?${params.toString()}`)).json();
+}
+export async function createMemory(memory) {
+  return (await request("/api/memories", {method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(memory)})).json();
+}
+export async function updateMemory(id, changes) {
+  return (await request(`/api/memories/${encodeURIComponent(id)}`, {method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(changes)})).json();
+}
+export async function deleteMemory(id) {
+  return (await request(`/api/memories/${encodeURIComponent(id)}`, {method:"DELETE"})).json();
+}

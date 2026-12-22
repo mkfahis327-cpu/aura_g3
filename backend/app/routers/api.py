@@ -13,6 +13,95 @@ router = APIRouter(prefix="/api")
 ollama = OllamaService()
 _selected_model = get_settings().default_model
 
+
+class MemoryCreateRequest(BaseModel):
+    category: str = Field(pattern="^(preference|fact|project)$")
+    key: str = Field(min_length=1, max_length=120)
+    content: str = Field(min_length=1, max_length=10000)
+    importance: int = Field(default=5, ge=1, le=10)
+    confidence: float = Field(default=1.0, ge=0, le=1)
+    source: str = Field(default="manual", pattern="^(manual|chat|system)$")
+
+class MemoryUpdateRequest(BaseModel):
+    category: str | None = Field(default=None, pattern="^(preference|fact|project)$")
+    key: str | None = Field(default=None, min_length=1, max_length=120)
+    content: str | None = Field(default=None, min_length=1, max_length=10000)
+    importance: int | None = Field(default=None, ge=1, le=10)
+    confidence: float | None = Field(default=None, ge=0, le=1)
+
+@router.get("/memories")
+def list_memories(category: str | None = None, limit: int = 200, offset: int = 0):
+    if category is not None and category not in {"preference", "fact", "project"}:
+        raise HTTPException(400, "Invalid memory category")
+    limit, offset = min(max(limit, 1), 500), max(offset, 0)
+    with get_connection() as conn:
+        if category:
+            rows = conn.execute("SELECT * FROM memories WHERE category=? ORDER BY importance DESC, updated_at DESC LIMIT ? OFFSET ?", (category, limit, offset)).fetchall()
+            total = conn.execute("SELECT COUNT(*) FROM memories WHERE category=?", (category,)).fetchone()[0]
+        else:
+            rows = conn.execute("SELECT * FROM memories ORDER BY importance DESC, updated_at DESC LIMIT ? OFFSET ?", (limit, offset)).fetchall()
+            total = conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+    return {"memories": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
+
+@router.get("/memories/search")
+def search_memories(q: str, category: str | None = None, limit: int = 200):
+    query = q.strip()
+    if not query:
+        raise HTTPException(422, "Search query must not be empty")
+    if category is not None and category not in {"preference", "fact", "project"}:
+        raise HTTPException(400, "Invalid memory category")
+    pattern, limit = f"%{query}%", min(max(limit, 1), 500)
+    with get_connection() as conn:
+        if category:
+            rows = conn.execute("SELECT * FROM memories WHERE category=? AND (key LIKE ? OR content LIKE ?) ORDER BY importance DESC, updated_at DESC LIMIT ?", (category, pattern, pattern, limit)).fetchall()
+        else:
+            rows = conn.execute("SELECT * FROM memories WHERE key LIKE ? OR content LIKE ? ORDER BY importance DESC, updated_at DESC LIMIT ?", (pattern, pattern, limit)).fetchall()
+    return {"memories": [dict(row) for row in rows], "total": len(rows)}
+
+@router.post("/memories", status_code=201)
+def create_memory(body: MemoryCreateRequest):
+    key, content = body.key.strip(), body.content.strip()
+    if not key or not content:
+        raise HTTPException(422, "Memory key and content must not be blank")
+    with get_connection() as conn:
+        cursor = conn.execute("INSERT INTO memories(category,key,content,importance,confidence,source) VALUES(?,?,?,?,?,?)", (body.category, key, content, body.importance, body.confidence, body.source))
+        row = conn.execute("SELECT * FROM memories WHERE id=?", (cursor.lastrowid,)).fetchone()
+    return {"memory": dict(row)}
+
+@router.get("/memories/{memory_id}")
+def get_memory(memory_id: int):
+    with get_connection() as conn:
+        row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+    if row is None:
+        raise HTTPException(404, "Memory not found")
+    return {"memory": dict(row)}
+
+@router.put("/memories/{memory_id}")
+def update_memory(memory_id: int, body: MemoryUpdateRequest):
+    changes = body.model_dump(exclude_unset=True, exclude_none=True)
+    if not changes:
+        raise HTTPException(400, "No memory fields supplied")
+    for field in ("key", "content"):
+        if field in changes:
+            changes[field] = changes[field].strip()
+            if not changes[field]:
+                raise HTTPException(422, f"Memory {field} must not be blank")
+    assignments = ", ".join(f"{field}=?" for field in changes)
+    with get_connection() as conn:
+        cursor = conn.execute(f"UPDATE memories SET {assignments}, updated_at=CURRENT_TIMESTAMP WHERE id=?", (*changes.values(), memory_id))
+        if cursor.rowcount == 0:
+            raise HTTPException(404, "Memory not found")
+        row = conn.execute("SELECT * FROM memories WHERE id=?", (memory_id,)).fetchone()
+    return {"memory": dict(row)}
+
+@router.delete("/memories/{memory_id}")
+def delete_memory(memory_id: int):
+    with get_connection() as conn:
+        cursor = conn.execute("DELETE FROM memories WHERE id=?", (memory_id,))
+    if cursor.rowcount == 0:
+        raise HTTPException(404, "Memory not found")
+    return {"deleted": True, "id": memory_id}
+
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=10000)
     conversation_id: str = "main"
