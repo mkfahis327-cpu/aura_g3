@@ -36,7 +36,7 @@ For the first user message in a new conversation, ask the selected AI provider t
 
 - Match the reference AURA chat naming behavior: model-generated 3–6 word titles, maximum 50 characters, generated once from the first user message, with a deterministic fallback.
 - Wire provider selection into both normal and streaming chat; provider credentials remain server-side.
-- Complete token-budgeted context construction, intent classification and durable dependency-aware planning before declaring Phase 1 complete.
+- Token-aware context budgeting and deterministic intent classification are implemented. Finish durable dependency-aware task lifecycle tracking before declaring Phase 1 complete.
 - Run backend tests, frontend production build, and local Ollama integration tests.
 
 ## Phase roadmap and acceptance criteria
