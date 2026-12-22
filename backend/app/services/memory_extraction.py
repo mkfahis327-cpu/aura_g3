@@ -66,6 +66,12 @@ async def extract_and_store_memories(user_message: str, model: str | None = None
     source = user_message.strip()
     if len(source) < 20 or _contains_sensitive_data(source):
         return []
+    with get_connection() as conn:
+        setting = conn.execute(
+            "SELECT value FROM app_settings WHERE key='automatic_memory_enabled'"
+        ).fetchone()
+    if setting is not None and setting["value"] != "true":
+        return []
 
     prompt = [
         {
