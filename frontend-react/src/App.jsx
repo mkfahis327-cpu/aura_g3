@@ -58,9 +58,8 @@ function App() {
             prev && data.some((c) => c.id === prev) ? prev : data[0].id
           );
         } else {
-          const id = crypto.randomUUID();
-          await createConversation(id);
-          setActiveId(id);
+          const created = await createConversation();
+          setActiveId(created.id);
           await refreshConversations();
         }
       } else {
@@ -103,8 +102,8 @@ function App() {
     }
 
     try {
-      await createConversation(id);
-      setActiveId(id);
+      const created = await createConversation();
+      setActiveId(created.id);
       await refreshConversations();
     } catch (error) {
       console.error("Conversation creation failed:", error);
@@ -136,9 +135,8 @@ function App() {
         if (remaining.length > 0) {
           setActiveId(remaining[0].id);
         } else {
-          const newId = crypto.randomUUID();
-          await createConversation(newId);
-          setActiveId(newId);
+          const created = await createConversation();
+          setActiveId(created.id);
         }
       }
       await refreshConversations();
