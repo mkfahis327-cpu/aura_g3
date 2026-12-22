@@ -56,16 +56,18 @@ def test_chat_uses_retrieved_memory_context(monkeypatch):
     async def fake_capabilities():
         return {"test": "available"}
 
-    async def fake_generate(messages, model):
-        captured["messages"] = messages
+    async def fake_generate(request, provider=None):
+        if "Create a concise title" in request.messages[-1]["content"]:
+            return "AURA Technology Overview"
+        captured["messages"] = request.messages
         return "AURA uses FastAPI and SQLite."
 
-    async def fake_extract(message, model=None):
+    async def fake_extract(message, model=None, provider="ollama"):
         return []
 
     monkeypatch.setattr(api, "get_runtime_capability_context", fake_capabilities)
     monkeypatch.setattr(api, "extract_and_store_memories", fake_extract)
-    monkeypatch.setattr(api.ollama, "generate", fake_generate)
+    monkeypatch.setattr(api.provider_manager, "generate", fake_generate)
 
     try:
         with TestClient(app) as client:
