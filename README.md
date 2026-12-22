@@ -15,6 +15,10 @@ This repository contains a working Phase 1 chat foundation plus extensible platf
 - Webots integration status boundary, specialist agent registry and approval-gated planning.
 - Android/device event ingestion, optional shared token, audit log and Docker baseline.
 
+## Repository comparison
+
+The separate [AURA reference repository](https://github.com/fahismkvakeri-cpu/AURA) was reviewed against this implementation. The primary aura_g3 backend and platform foundations remain authoritative; the reference React/Vite ui_update is a candidate for controlled frontend migration, not a drop-in replacement. See [the comparison and integration decisions](docs/REFERENCE_REPOSITORY_REVIEW.md).
+
 ## Windows 11 setup
 
 ```powershell
