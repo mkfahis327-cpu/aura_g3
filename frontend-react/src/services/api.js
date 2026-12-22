@@ -21,6 +21,12 @@ export async function getConversations() {
 export async function createConversation() {
   return (await request("/api/conversations", {method:"POST"})).json();
 }
+export async function renameConversation(id, title) {
+  return (await request(`/api/conversations/${encodeURIComponent(id)}`, {
+    method: "PUT", headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({title}),
+  })).json();
+}
 export async function deleteConversation(id) {
   return (await request(`/api/conversations/${encodeURIComponent(id)}`, {method:"DELETE"})).json();
 }
