@@ -291,6 +291,7 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
+    update_conversation_title_if_new(body.conversation_id, body.message)
 
     async def events():
         parts = []
