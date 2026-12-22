@@ -15,3 +15,9 @@ def test_aura_identity_is_prepended_without_losing_messages():
     assert "You are AURA" in result[0]["content"]
     assert result[1] == original[0]
     assert len(result) == 2
+
+def test_identity_allows_benign_device_status_questions_without_claiming_access():
+    assert "Do not refuse a benign question" in AURA_SYSTEM_PROMPT
+    assert "connection cannot be confirmed" in AURA_SYSTEM_PROMPT
+    assert "Do not claim to have accessed a camera" in AURA_SYSTEM_PROMPT
+
