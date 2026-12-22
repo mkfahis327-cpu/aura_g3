@@ -33,10 +33,10 @@ export async function deleteConversation(id) {
 export async function getMessages(id) {
   return (await request(`/api/conversations/${encodeURIComponent(id)}/messages`)).json();
 }
-export async function streamChat(conversationId, message, onToken, model) {
+export async function streamChat(conversationId, message, onToken, model, provider = "ollama") {
   const response = await request("/api/chat/stream", {
     method:"POST", headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({conversation_id:conversationId,message,model:model || undefined})
+    body:JSON.stringify({conversation_id:conversationId,message,model:model || undefined,provider})
   });
   if (!response.body) throw new Error("Streaming is not supported by this browser.");
   const reader=response.body.getReader(), decoder=new TextDecoder();
@@ -62,6 +62,9 @@ export async function streamChat(conversationId, message, onToken, model) {
     }
     if(!completed) throw new Error("AURA stream ended before completion.");
   } finally { reader.releaseLock(); }
+}
+export async function getProviders() {
+  return (await request("/api/providers/catalog")).json();
 }
 export async function getModels() {
   const [modelData,current] = await Promise.all([

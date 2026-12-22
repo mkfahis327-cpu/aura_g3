@@ -33,5 +33,8 @@ class ProviderManager:
         return self.providers[selected]
     async def generate(self,request:AIRequest,provider:str|None=None)->str:
         return await self.get(provider).generate(request)
+    async def stream(self,request:AIRequest,provider:str|None=None):
+        async for token in self.get(provider).stream(request):
+            yield token
 
 provider_manager=ProviderManager()

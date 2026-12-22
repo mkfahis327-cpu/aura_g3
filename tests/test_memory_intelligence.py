@@ -76,7 +76,7 @@ def test_extraction_does_not_duplicate_near_identical_manual_memory(monkeypatch)
             ("project", "aura_backend_manual", original, 9, 1.0, "manual"),
         ).lastrowid
 
-    async def fake_generate(self, messages, model=None):
+    async def fake_generate(request, provider=None):
         return json.dumps({"memories": [{
             "category": "project",
             "key": "aura_backend_automatic",
@@ -85,7 +85,7 @@ def test_extraction_does_not_duplicate_near_identical_manual_memory(monkeypatch)
             "confidence": 0.95,
         }]})
 
-    monkeypatch.setattr("backend.app.services.memory_extraction.OllamaService.generate", fake_generate)
+    monkeypatch.setattr("backend.app.services.memory_extraction.provider_manager.generate", fake_generate)
     try:
         saved = asyncio.run(extract_and_store_memories(
             "For this long-running AURA project, the backend uses FastAPI and SQLite for local persistence."

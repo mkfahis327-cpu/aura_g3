@@ -27,6 +27,7 @@ function ChatWindow({
   conversationId,
   onConversationUpdated,
   activeModel,
+  activeProvider = "ollama",
   backendOnline,
   onGeneratingChange,
   previewMessages = [],
@@ -167,7 +168,7 @@ function ChatWindow({
           };
           return updated;
         });
-      }, activeModel);
+      }, activeModel, activeProvider);
 
       if (!receivedToken) {
         setMessages((prev) => {

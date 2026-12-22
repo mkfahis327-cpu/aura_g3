@@ -11,12 +11,16 @@ Build AURA as a modular, local-first, AI-powered assistant that can perceive the
 Repository: https://github.com/mkfahis327-cpu/aura_g3  
 Primary branch: `main`
 
+## Chat title behavior (reference AURA style)
+
+For the first user message in a new conversation, ask the selected AI provider to create a concise **3–6 word title**, maximum 50 characters. Return only the title, with no explanation or markdown. If title generation fails or returns an invalid title, use a deterministic short fallback and continue the chat. Never overwrite a title the user has manually renamed.
+
 ## Non-negotiable development rules
 
 1. Inspect the existing repository before changing code. Preserve working functionality and existing API contracts unless a migration is necessary.
 2. Implement real, testable features. Do not create placeholder endpoints and describe them as completed.
 3. Work phase by phase and step by step. A phase is complete only when its acceptance criteria pass and its documentation is updated.
-4. Keep providers interchangeable: local Ollama first, with explicitly configured free or paid cloud providers. Never silently send private data to a cloud provider or trigger paid usage without user selection.
+4. Keep providers interchangeable: local Ollama first, with explicitly selected and configured cloud providers. Never silently send private data to a cloud provider or trigger paid usage without user selection. The workspace must expose the selected provider and model.
 5. Keep the system compatible with Windows 11 and WSL2 Ubuntu. Prefer Python/FastAPI backend, React/Vite frontend, SQLite for local persistence, and optional integrations behind adapters.
 6. Optimize for a laptop with Ryzen 5 7520U, 16 GB RAM, integrated Radeon 610M graphics and 512 GB SSD. Heavy models and services must be optional, configurable and able to run remotely.
 7. Never hardcode API keys, tokens, LAN IP addresses, passwords or personal data. Use environment variables and safe secret handling.
@@ -27,6 +31,13 @@ Primary branch: `main`
 12. Commit work to a focused branch and open a pull request. Do not merge until CI passes and the diff is reviewed.
 13. Report exactly what is implemented, tested, partially implemented, blocked, or awaiting hardware/cloud credentials. Never fabricate test results.
 14. Do not expose chain-of-thought or hidden internal reasoning. Provide concise implementation rationale, decisions, test output and next steps.
+
+## Phase 1 and Phase 1.5 completion priorities
+
+- Match the reference AURA chat naming behavior: model-generated 3–6 word titles, maximum 50 characters, generated once from the first user message, with a deterministic fallback.
+- Wire provider selection into both normal and streaming chat; provider credentials remain server-side.
+- Token-aware context budgeting and deterministic intent classification are implemented. Finish durable dependency-aware task lifecycle tracking before declaring Phase 1 complete.
+- Run backend tests, frontend production build, and local Ollama integration tests.
 
 ## Phase roadmap and acceptance criteria
 
