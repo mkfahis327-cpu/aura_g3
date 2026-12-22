@@ -120,3 +120,79 @@ export default function WorldView({ backendOnline }) {
     controlsRef.current.target.set(0, 0.5, 0);
     controlsRef.current.update();
   }
+
+
+  function toggleFullscreen() {
+    const host = mountRef.current?.closest(".aura-world-viewport");
+    if (!host) return;
+    if (document.fullscreenElement) document.exitFullscreen?.();
+    else host.requestFullscreen?.();
+  }
+
+  return (
+    <main className="aura-world-page">
+      <header className="aura-world-header">
+        <div>
+          <div className="aura-world-eyebrow">AURA / DIGITAL TWIN</div>
+          <h1>3D World</h1>
+          <p>Explore the AURA virtual environment and its spatial reference objects.</p>
+        </div>
+        <div className="aura-world-status">
+          <span />
+          {backendOnline ? "BACKEND CONNECTED" : "LOCAL PREVIEW"}
+        </div>
+      </header>
+
+      <section className="aura-world-layout">
+        <div className="aura-world-viewport">
+          <div className="aura-world-toolbar">
+            <span><Box size={14} /> WORLD VIEWPORT</span>
+            <div style={{ display: "flex", gap: 7 }}>
+              <button type="button" onClick={resetView} title="Reset camera" aria-label="Reset camera">
+                <RotateCcw size={14} />
+              </button>
+              <button type="button" onClick={toggleFullscreen} title="Toggle fullscreen" aria-label="Toggle fullscreen">
+                <Maximize2 size={14} />
+              </button>
+            </div>
+          </div>
+          <div className="aura-world-canvas" ref={mountRef} />
+          <div className="aura-world-hint">
+            <CircleHelp size={13} /> Drag to orbit · Scroll to zoom · Right-click and drag to pan
+          </div>
+        </div>
+
+        <aside className="aura-world-panel">
+          <div className="aura-world-panel-title">WORLD INSPECTOR</div>
+          <div className="aura-world-stat">
+            <span>Environment</span>
+            <strong>AURA Sandbox</strong>
+          </div>
+          <div className="aura-world-stat">
+            <span>Scene engine</span>
+            <strong>Three.js / WebGL</strong>
+          </div>
+          <div className="aura-world-stat">
+            <span>Scene objects</span>
+            <strong>5 primitives</strong>
+          </div>
+          <div className="aura-world-stat">
+            <span>Camera</span>
+            <strong>Perspective · Orbit controls</strong>
+          </div>
+          <div className="aura-world-divider" />
+          <div className="aura-world-bridge">
+            <span className="aura-world-dot" />
+            {backendOnline ? "Backend available" : "Frontend simulation"}
+          </div>
+          <p className="aura-world-note">
+            This is the initial interactive 3D scene. It currently runs in the browser and is not yet connected to Webots or live device telemetry.
+          </p>
+          <div className="aura-world-help">
+            <CircleHelp size={13} /> Webots integration is a later simulation step.
+          </div>
+        </aside>
+      </section>
+    </main>
+  );
+}
