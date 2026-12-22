@@ -18,6 +18,8 @@ The table is created automatically by `initialize_database()`; no manual migrati
 | GET | `/api/memories/{id}` | Retrieve one memory |
 | PUT | `/api/memories/{id}` | Update category, key, content, importance, or confidence |
 | DELETE | `/api/memories/{id}` | Delete a memory |
+| GET | `/api/memories/settings` | Read automatic extraction setting |
+| PUT | `/api/memories/settings` | Enable or pause automatic extraction |
 
 ### Create request
 
@@ -47,3 +49,5 @@ Create returns HTTP 201 and the created record. Invalid categories, source value
 - Automatic extraction is best-effort: failures do not fail the user's chat response.
 - Existing memories with the same category and key are deduplicated. Only existing `chat` memories may be refreshed; `manual` and `system` records are never overwritten by automatic extraction.
 - Automatic extraction currently uses the active Ollama model. Provider-independent extraction can be added when the provider manager is integrated into the chat path.
+- Automatic capture is enabled by default and can be paused/resumed using the Memory Vault settings endpoint or the UI toggle. The setting persists in SQLite.
+- Memory lists and searches can be filtered by source (`manual`, `chat`, or `system`) to distinguish user-created records from automatically extracted records.

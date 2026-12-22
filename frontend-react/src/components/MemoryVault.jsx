@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Database, Plus, Search, Trash2, RefreshCw, Pencil } from "lucide-react";
-import { getMemories, searchMemories, createMemory, updateMemory, deleteMemory } from "../services/api";
+import { getMemories, searchMemories, createMemory, updateMemory, deleteMemory, getMemorySettings, updateMemorySettings } from "../services/api";
 
 const PREVIEW_MEMORIES = [
   {
@@ -35,6 +35,9 @@ const PREVIEW_MEMORIES = [
 function MemoryVault({ backendOnline }) {
   const [memories, setMemories] = useState([]);
   const [category, setCategory] = useState("all");
+  const [source, setSource] = useState("all");
+  const [automaticEnabled, setAutomaticEnabled] = useState(true);
+  const [settingsSaving, setSettingsSaving] = useState(false);
   const [query, setQuery] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -46,7 +49,7 @@ function MemoryVault({ backendOnline }) {
   const [newImportance, setNewImportance] = useState(7);
   const [submitting, setSubmitting] = useState(false);
 
-  async function loadList(selectedCategory = category, searchText = query) {
+  async function loadList(selectedCategory = category, searchText = query, selectedSource = source) {
     setLoading(true);
     setError("");
     const catParam = selectedCategory === "all" ? null : selectedCategory;
@@ -54,12 +57,13 @@ function MemoryVault({ backendOnline }) {
     if (!backendOnline) {
       const filtered = PREVIEW_MEMORIES.filter((m) => {
         const catMatch = !catParam || m.category === catParam;
+        const sourceMatch = selectedSource === "all" || m.source === selectedSource;
         const q = searchText.trim().toLowerCase();
         const qMatch =
           !q ||
           m.key.toLowerCase().includes(q) ||
           m.content.toLowerCase().includes(q);
-        return catMatch && qMatch;
+        return catMatch && sourceMatch && qMatch;
       });
       setMemories(filtered);
       setLoading(false);
@@ -68,8 +72,8 @@ function MemoryVault({ backendOnline }) {
 
     try {
       const data = searchText.trim()
-        ? await searchMemories(searchText.trim(), catParam)
-        : await getMemories(catParam);
+        ? await searchMemories(searchText.trim(), catParam, selectedSource === "all" ? null : selectedSource)
+        : await getMemories(catParam, selectedSource === "all" ? null : selectedSource);
       setMemories(data.memories || []);
     } catch (err) {
       setError(err.message);
@@ -79,8 +83,31 @@ function MemoryVault({ backendOnline }) {
   }
 
   useEffect(() => {
-    loadList(category, query);
-  }, [category, backendOnline]);
+    loadList(category, query, source);
+  }, [category, source, backendOnline]);
+
+  useEffect(() => {
+    if (!backendOnline) return;
+    getMemorySettings()
+      .then((settings) => setAutomaticEnabled(settings.automatic_memory_enabled))
+      .catch((err) => setError(err.message));
+  }, [backendOnline]);
+
+  async function handleAutomaticToggle(event) {
+    const enabled = event.target.checked;
+    setAutomaticEnabled(enabled);
+    setSettingsSaving(true);
+    setError("");
+    try {
+      const settings = await updateMemorySettings({automatic_memory_enabled: enabled});
+      setAutomaticEnabled(settings.automatic_memory_enabled);
+    } catch (err) {
+      setAutomaticEnabled(!enabled);
+      setError(err.message);
+    } finally {
+      setSettingsSaving(false);
+    }
+  }
 
   async function handleSearchSubmit(e) {
     e.preventDefault();
@@ -194,6 +221,20 @@ function MemoryVault({ backendOnline }) {
         </div>
       </div>
 
+      <div className="bw-card bw-panel">
+        <div className="bw-panel-head">
+          <div>
+            <h2>Automatic Memory Capture</h2>
+            <p>Control whether AURA extracts durable memories from new chat messages.</p>
+          </div>
+          <label className="bw-toggle-label">
+            <input type="checkbox" checked={automaticEnabled} disabled={!backendOnline || settingsSaving} onChange={handleAutomaticToggle} />
+            {settingsSaving ? "Saving..." : automaticEnabled ? "Enabled" : "Paused"}
+          </label>
+        </div>
+        {!backendOnline && <p>Connect the backend to change automatic memory capture.</p>}
+      </div>
+
       <div className="bw-two-col-grid">
         {/* Left: Add Memory Form */}
         <div className="bw-card bw-panel">
@@ -305,6 +346,13 @@ function MemoryVault({ backendOnline }) {
                 </button>
               ))}
             </div>
+
+            <select aria-label="Filter memory source" value={source} onChange={(e) => setSource(e.target.value)}>
+              <option value="all">All sources</option>
+              <option value="manual">Manual</option>
+              <option value="chat">Automatic</option>
+              <option value="system">System</option>
+            </select>
 
             <form onSubmit={handleSearchSubmit} className="bw-search-inline">
               <Search size={14} />

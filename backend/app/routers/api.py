@@ -24,6 +24,9 @@ class MemoryCreateRequest(BaseModel):
     confidence: float = Field(default=1.0, ge=0, le=1)
     source: str = Field(default="manual", pattern="^(manual|chat|system)$")
 
+class MemorySettingsRequest(BaseModel):
+    automatic_memory_enabled: bool
+
 class MemoryUpdateRequest(BaseModel):
     category: str | None = Field(default=None, pattern="^(preference|fact|project)$")
     key: str | None = Field(default=None, min_length=1, max_length=120)
@@ -32,33 +35,62 @@ class MemoryUpdateRequest(BaseModel):
     confidence: float | None = Field(default=None, ge=0, le=1)
 
 @router.get("/memories")
-def list_memories(category: str | None = None, limit: int = 200, offset: int = 0):
+def list_memories(category: str | None = None, source: str | None = None, limit: int = 200, offset: int = 0):
     if category is not None and category not in {"preference", "fact", "project"}:
         raise HTTPException(400, "Invalid memory category")
+    if source is not None and source not in {"manual", "chat", "system"}:
+        raise HTTPException(400, "Invalid memory source")
     limit, offset = min(max(limit, 1), 500), max(offset, 0)
+    clauses, params = [], []
+    if category:
+        clauses.append("category=?")
+        params.append(category)
+    if source:
+        clauses.append("source=?")
+        params.append(source)
+    where = " WHERE " + " AND ".join(clauses) if clauses else ""
     with get_connection() as conn:
-        if category:
-            rows = conn.execute("SELECT * FROM memories WHERE category=? ORDER BY importance DESC, updated_at DESC LIMIT ? OFFSET ?", (category, limit, offset)).fetchall()
-            total = conn.execute("SELECT COUNT(*) FROM memories WHERE category=?", (category,)).fetchone()[0]
-        else:
-            rows = conn.execute("SELECT * FROM memories ORDER BY importance DESC, updated_at DESC LIMIT ? OFFSET ?", (limit, offset)).fetchall()
-            total = conn.execute("SELECT COUNT(*) FROM memories").fetchone()[0]
+        rows = conn.execute(f"SELECT * FROM memories{where} ORDER BY importance DESC, updated_at DESC LIMIT ? OFFSET ?", (*params, limit, offset)).fetchall()
+        total = conn.execute(f"SELECT COUNT(*) FROM memories{where}", params).fetchone()[0]
     return {"memories": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
 
 @router.get("/memories/search")
-def search_memories(q: str, category: str | None = None, limit: int = 200):
+def search_memories(q: str, category: str | None = None, source: str | None = None, limit: int = 200):
     query = q.strip()
     if not query:
         raise HTTPException(422, "Search query must not be empty")
     if category is not None and category not in {"preference", "fact", "project"}:
         raise HTTPException(400, "Invalid memory category")
+    if source is not None and source not in {"manual", "chat", "system"}:
+        raise HTTPException(400, "Invalid memory source")
     pattern, limit = f"%{query}%", min(max(limit, 1), 500)
+    clauses, params = ["(key LIKE ? OR content LIKE ?)"], [pattern, pattern]
+    if category:
+        clauses.append("category=?")
+        params.append(category)
+    if source:
+        clauses.append("source=?")
+        params.append(source)
+    where = " AND ".join(clauses)
     with get_connection() as conn:
-        if category:
-            rows = conn.execute("SELECT * FROM memories WHERE category=? AND (key LIKE ? OR content LIKE ?) ORDER BY importance DESC, updated_at DESC LIMIT ?", (category, pattern, pattern, limit)).fetchall()
-        else:
-            rows = conn.execute("SELECT * FROM memories WHERE key LIKE ? OR content LIKE ? ORDER BY importance DESC, updated_at DESC LIMIT ?", (pattern, pattern, limit)).fetchall()
+        rows = conn.execute(f"SELECT * FROM memories WHERE {where} ORDER BY importance DESC, updated_at DESC LIMIT ?", (*params, limit)).fetchall()
     return {"memories": [dict(row) for row in rows], "total": len(rows)}
+
+@router.get("/memories/settings")
+def get_memory_settings():
+    with get_connection() as conn:
+        row = conn.execute("SELECT value FROM app_settings WHERE key='automatic_memory_enabled'").fetchone()
+    return {"automatic_memory_enabled": row["value"] == "true" if row else True}
+
+@router.put("/memories/settings")
+def update_memory_settings(body: MemorySettingsRequest):
+    with get_connection() as conn:
+        conn.execute(
+            "INSERT INTO app_settings(key, value) VALUES ('automatic_memory_enabled', ?) "
+            "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+            ("true" if body.automatic_memory_enabled else "false",),
+        )
+    return {"automatic_memory_enabled": body.automatic_memory_enabled}
 
 @router.post("/memories", status_code=201)
 def create_memory(body: MemoryCreateRequest):
