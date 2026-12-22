@@ -15,6 +15,20 @@ This repository contains a working Phase 1 chat foundation plus extensible platf
 - Webots integration status boundary, specialist agent registry and approval-gated planning.
 - Android/device event ingestion, optional shared token, audit log and Docker baseline.
 
+## React workspace (Phase 1.5)
+
+The reference AURA React/Vite interface has been adapted under `frontend-react/`. Its API adapter uses this repository's FastAPI endpoints and SSE contract; it does not hardcode a LAN address. See [frontend-react setup instructions](frontend-react/README.md).
+
+Build it with:
+
+```bash
+cd frontend-react
+npm install
+npm run build
+```
+
+The build is served by FastAPI at the root URL when `frontend/react-dist` exists. Without a React build, the original static frontend remains available. The Memory Vault currently requires backend memory CRUD/search routes, which are not exposed in the current API router.
+
 ## Windows 11 setup
 
 ```powershell

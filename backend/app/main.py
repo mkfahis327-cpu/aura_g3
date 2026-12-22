@@ -41,12 +41,18 @@ app.include_router(router)
 app.include_router(platform_router)
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+REACT_FRONTEND_DIR = FRONTEND_DIR / "react-dist"
 if FRONTEND_DIR.exists():
     app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+if REACT_FRONTEND_DIR.exists():
+    app.mount("/ui", StaticFiles(directory=REACT_FRONTEND_DIR, html=True), name="react-ui")
 
 
 @app.get("/", include_in_schema=False)
 def home():
+    react_index = REACT_FRONTEND_DIR / "index.html"
+    if react_index.exists():
+        return FileResponse(react_index)
     index = FRONTEND_DIR / "index.html"
     return FileResponse(index) if index.exists() else {"name": "AURA AI", "docs": "/docs"}
 
