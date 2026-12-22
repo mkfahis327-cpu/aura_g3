@@ -1,0 +1,26 @@
+.aura-world-page { flex:1; min-height:0; overflow:auto; padding:28px clamp(16px,3vw,42px); color:#e4e4e7; background:#050608; }
+.aura-world-header { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin:0 auto 22px; max-width:1400px; }
+.aura-world-eyebrow { color:#7dd3fc; font:600 10px ui-monospace,monospace; letter-spacing:.16em; }
+.aura-world-header h1 { color:#fff; font-size:clamp(25px,3vw,34px); margin:7px 0 5px; letter-spacing:-.04em; }
+.aura-world-header p { color:#9298a5; font-size:13px; }
+.aura-world-status { display:flex; align-items:center; gap:8px; border:1px solid #293241; background:#0d131d; border-radius:999px; padding:8px 12px; font:11px ui-monospace,monospace; color:#b6c4d8; }
+.aura-world-status span { width:7px; height:7px; border-radius:50%; background:#60a5fa; box-shadow:0 0 10px #60a5fa; }
+.aura-world-layout { display:grid; grid-template-columns:minmax(0,1fr) 260px; gap:16px; max-width:1400px; margin:auto; }
+.aura-world-viewport { min-width:0; border:1px solid #263244; border-radius:15px; overflow:hidden; background:#080b12; }
+.aura-world-toolbar { height:42px; padding:0 13px; display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #202b3a; color:#9eacc0; font:10px ui-monospace,monospace; letter-spacing:.08em; }
+.aura-world-toolbar span { display:flex; align-items:center; gap:7px; }
+.aura-world-toolbar button { display:grid; place-items:center; border:1px solid #303b4a; background:#121a27; color:#cbd5e1; border-radius:7px; width:28px; height:27px; cursor:pointer; }
+.aura-world-canvas { height:min(66vh,650px); min-height:360px; }
+.aura-world-canvas canvas { display:block; width:100%; height:100%; }
+.aura-world-hint { display:flex; align-items:center; gap:7px; padding:10px 13px; color:#78879b; font-size:11px; border-top:1px solid #202b3a; }
+.aura-world-panel { align-self:start; padding:17px; border:1px solid #263244; border-radius:15px; background:#0b1018; }
+.aura-world-panel-title { margin-bottom:15px; color:#e7edf7; font-size:12px; font-weight:700; }
+.aura-world-stat { display:flex; flex-direction:column; gap:4px; padding:0 0 13px; }
+.aura-world-stat span { color:#7f8b9d; font-size:10px; }
+.aura-world-stat strong { color:#dce5f2; font-size:12px; font-weight:600; }
+.aura-world-divider { height:1px; background:#263244; margin:3px 0 16px; }
+.aura-world-bridge { display:flex; align-items:center; gap:8px; color:#fbbf75; font-size:11px; }
+.aura-world-dot { width:7px; height:7px; border-radius:50%; background:#f59e0b; }
+.aura-world-note { color:#8995a6; font-size:11px; line-height:1.6; margin:10px 0 16px; }
+.aura-world-help { display:flex; gap:7px; align-items:center; padding-top:12px; border-top:1px solid #263244; color:#9aa8ba; font-size:10px; }
+@media(max-width:850px) { .aura-world-layout { grid-template-columns:1fr; } .aura-world-header { flex-direction:column; } .aura-world-canvas { height:55vh; } }
