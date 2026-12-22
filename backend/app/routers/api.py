@@ -13,6 +13,7 @@ from backend.app.services.memory_extraction import extract_and_store_memories
 from backend.app.providers.manager import provider_manager
 from backend.app.providers.base import AIRequest
 from backend.app.services.titles import generate_conversation_title
+from backend.app.services.context_budget import fit_context
 
 router = APIRouter(prefix="/api")
 ollama = OllamaService()
@@ -303,7 +304,7 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
         capabilities = await get_runtime_capability_context()
         memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
         memory_context = retrieve_relevant_memories(memory_query)
-        prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
+        prompt_messages = fit_context(with_memory_context(with_aura_identity(messages, capabilities), memory_context))
         answer = await provider_manager.generate(AIRequest(messages=prompt_messages, model=body.model or _selected_model), provider=body.provider)
     except Exception as exc:
         raise HTTPException(503, f"AI provider error: {exc}") from exc
@@ -334,7 +335,7 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
             capabilities = await get_runtime_capability_context()
             memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
             memory_context = retrieve_relevant_memories(memory_query)
-            prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
+            prompt_messages = fit_context(with_memory_context(with_aura_identity(messages, capabilities), memory_context))
             async for token in provider_manager.stream(AIRequest(messages=prompt_messages, model=body.model or _selected_model), provider=body.provider):
                 parts.append(token)
                 yield f"data: {json.dumps({'token': token})}\n\n"
