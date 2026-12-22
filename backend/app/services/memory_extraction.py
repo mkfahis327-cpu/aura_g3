@@ -3,7 +3,8 @@
 import json
 import re
 from backend.app.db.database import get_connection
-from backend.app.services.ollama import OllamaService
+from backend.app.providers.base import AIRequest
+from backend.app.providers.manager import provider_manager
 
 _CATEGORIES = {"preference", "fact", "project"}
 _SECRET_PATTERNS = (
@@ -75,7 +76,7 @@ def parse_memory_candidates(raw: str) -> list[dict]:
     return accepted
 
 
-async def extract_and_store_memories(user_message: str, model: str | None = None) -> list[dict]:
+async def extract_and_store_memories(user_message: str, model: str | None = None, provider: str = "ollama") -> list[dict]:
     """Extract at most three durable facts from this user message and persist safely."""
     source = user_message.strip()
     if len(source) < 20 or _contains_sensitive_data(source):
@@ -104,7 +105,7 @@ async def extract_and_store_memories(user_message: str, model: str | None = None
         {"role": "user", "content": source},
     ]
     try:
-        raw = await OllamaService().generate(prompt, model)
+        raw = await provider_manager.generate(AIRequest(messages=prompt, model=model, temperature=0.1, max_tokens=500), provider=provider)
         candidates = parse_memory_candidates(raw)
         stored = []
         with get_connection() as conn:
