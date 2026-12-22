@@ -4,6 +4,7 @@ import {
   MessageSquare,
   SquarePen,
   Trash2,
+  Pencil,
   Search,
   Database,
   Activity,
@@ -19,6 +20,7 @@ function Sidebar({
   onSelect,
   onNew,
   onDelete,
+  onRename,
   activeModel,
   isGenerating,
   backendOnline,
@@ -109,6 +111,19 @@ function Sidebar({
                 >
                   <MessageSquare size={14} className="gpt-chat-icon" />
                   <span>{conversation.title || "New Conversation"}</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="gpt-chat-rename"
+                  onClick={() => {
+                    const nextTitle = window.prompt("Rename conversation", conversation.title || "New conversation");
+                    if (nextTitle !== null && nextTitle.trim()) onRename(conversation.id, nextTitle.trim());
+                  }}
+                  title="Rename chat"
+                  aria-label={`Rename ${conversation.title || "conversation"}`}
+                >
+                  <Pencil size={13} />
                 </button>
 
                 <button
