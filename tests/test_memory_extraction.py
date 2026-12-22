@@ -64,7 +64,7 @@ def test_extraction_skips_credential_like_input(monkeypatch):
         called["value"] = True
         return '{"memories":[]}'
 
-    monkeypatch.setattr("backend.app.services.memory_extraction.OllamaService.generate", fake_generate)
+    monkeypatch.setattr("backend.app.services.memory_extraction.provider_manager.generate", fake_generate)
     result = asyncio.run(extract_and_store_memories("My API key: sk-abcdefghijklmnopqrstuvwxyz123456"))
     assert result == []
     assert called["value"] is False
