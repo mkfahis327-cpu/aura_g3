@@ -1,6 +1,6 @@
 import json
 import uuid
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, BackgroundTasks, HTTPException
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from backend.app.core.config import get_settings
@@ -9,6 +9,7 @@ from backend.app.services.ollama import OllamaService, OllamaError
 from backend.app.core.identity import with_aura_identity
 from backend.app.core.capabilities import get_runtime_capability_context
 from backend.app.services.memory_retrieval import retrieve_relevant_memories, with_memory_context
+from backend.app.services.memory_extraction import extract_and_store_memories
 
 router = APIRouter(prefix="/api")
 ollama = OllamaService()
@@ -186,7 +187,7 @@ def save_message(conversation_id: str, role: str, content: str) -> None:
         conn.execute("UPDATE conversations SET updated_at=CURRENT_TIMESTAMP WHERE id=?", (conversation_id,))
 
 @router.post("/chat")
-async def chat(body: ChatRequest):
+async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
     ensure_conversation(body.conversation_id)
     with get_connection() as conn:
         history = conn.execute(
@@ -205,10 +206,11 @@ async def chat(body: ChatRequest):
     except OllamaError as exc:
         raise HTTPException(503, f"AI provider error: {exc}")
     save_message(body.conversation_id, "assistant", answer)
+    background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model)
     return {"response": answer, "conversation_id": body.conversation_id, "model": body.model or _selected_model}
 
 @router.post("/chat/stream")
-async def chat_stream(body: ChatRequest):
+async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
     ensure_conversation(body.conversation_id)
     with get_connection() as conn:
         history = conn.execute(
@@ -231,8 +233,9 @@ async def chat_stream(body: ChatRequest):
                 yield f"data: {json.dumps({'token': token})}\n\n"
             answer = "".join(parts)
             save_message(body.conversation_id, "assistant", answer)
+            background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model)
             yield f"data: {json.dumps({'done': True})}\n\n"
         except OllamaError as exc:
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
 
-    return StreamingResponse(events(), media_type="text/event-stream")
+    return StreamingResponse(events(), media_type="text/event-stream", background=background_tasks)

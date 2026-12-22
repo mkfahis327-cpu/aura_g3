@@ -60,7 +60,11 @@ def test_chat_uses_retrieved_memory_context(monkeypatch):
         captured["messages"] = messages
         return "AURA uses FastAPI and SQLite."
 
+    async def fake_extract(message, model=None):
+        return []
+
     monkeypatch.setattr(api, "get_runtime_capability_context", fake_capabilities)
+    monkeypatch.setattr(api, "extract_and_store_memories", fake_extract)
     monkeypatch.setattr(api.ollama, "generate", fake_generate)
 
     try:
