@@ -308,7 +308,7 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
     except Exception as exc:
         raise HTTPException(503, f"AI provider error: {exc}") from exc
     save_message(body.conversation_id, "assistant", answer)
-    background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model)
+    background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model, body.provider)
     return {"response": answer, "conversation_id": body.conversation_id, "model": body.model or _selected_model}
 
 @router.post("/chat/stream")
@@ -344,7 +344,7 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
                 yield f"data: {json.dumps({'token': token})}\n\n"
             answer = "".join(parts)
             save_message(body.conversation_id, "assistant", answer)
-            background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model)
+            background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model, body.provider)
             yield f"data: {json.dumps({'done': True})}\n\n"
         except Exception as exc:
             yield f"data: {json.dumps({'error': str(exc)})}\n\n"
