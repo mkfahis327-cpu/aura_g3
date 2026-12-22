@@ -1,34 +1,63 @@
+from contextlib import asynccontextmanager
 from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+
 from backend.app.core.config import get_settings
 from backend.app.db.database import initialize_database
 from backend.app.db.migrations import initialize_platform_tables
 from backend.app.routers.api import router
 from backend.app.routers.platform import router as platform_router
 
-settings=get_settings()
-app=FastAPI(title="AURA AI",description="Autonomous Understanding, Reasoning and Action",version="0.8.0")
-app.add_middleware(CORSMiddleware,allow_origins=settings.allowed_origins,allow_credentials=True,
-                   allow_methods=["GET","POST","DELETE"],allow_headers=["Content-Type","Authorization","X-AURA-Device-Token"])
-app.include_router(router)
-app.include_router(platform_router)
-FRONTEND_DIR=Path(__file__).resolve().parents[2]/"frontend"
-if FRONTEND_DIR.exists(): app.mount("/static",StaticFiles(directory=FRONTEND_DIR),name="static")
 
-@app.on_event("startup")
-def startup():
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
     initialize_database()
     initialize_platform_tables()
+    yield
 
-@app.get("/",include_in_schema=False)
+
+app = FastAPI(
+    title="AURA AI",
+    description="Autonomous Understanding, Reasoning and Action",
+    version="0.8.0",
+    lifespan=lifespan,
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.allowed_origins,
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "DELETE"],
+    allow_headers=["Content-Type", "Authorization", "X-AURA-Device-Token"],
+)
+app.include_router(router)
+app.include_router(platform_router)
+
+FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
+if FRONTEND_DIR.exists():
+    app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+
+
+@app.get("/", include_in_schema=False)
 def home():
-    index=FRONTEND_DIR/"index.html"
-    return FileResponse(index) if index.exists() else {"name":"AURA AI","docs":"/docs"}
+    index = FRONTEND_DIR / "index.html"
+    return FileResponse(index) if index.exists() else {"name": "AURA AI", "docs": "/docs"}
+
 
 @app.get("/health")
 async def health():
     from backend.app.services.ollama import OllamaService
-    return {"status":"ok","service":"AURA API","ollama_available":await OllamaService().is_available(),"version":app.version}
+
+    return {
+        "status": "ok",
+        "service": "AURA API",
+        "ollama_available": await OllamaService().is_available(),
+        "version": app.version,
+    }
