@@ -1,0 +1,131 @@
+import asyncio
+from pathlib import Path
+
+from fastapi.testclient import TestClient
+
+from backend.app.main import app
+
+
+def test_chat_injects_aura_identity_and_runtime_capabilities(monkeypatch):
+    from backend.app.routers import api
+
+    captured = {}
+
+    async def fake_capabilities():
+        return {
+            "ai": {"default_provider": "ollama", "default_provider_available": True},
+            "vision": {"live_webcam": "not_implemented"},
+            "simulation": {"connected": False},
+        }
+
+    async def fake_generate(messages, model):
+        captured["messages"] = messages
+        captured["model"] = model
+        return "AURA test response"
+
+    monkeypatch.setattr(api, "get_runtime_capability_context", fake_capabilities)
+    monkeypatch.setattr(api.ollama, "generate", fake_generate)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/chat",
+            json={"message": "What can you do?", "conversation_id": "e2e-chat-test"},
+        )
+        assert response.status_code == 200
+        assert response.json()["response"] == "AURA test response"
+        assert captured["model"]
+        system_text = "\n".join(
+            item["content"] for item in captured["messages"] if item["role"] == "system"
+        )
+        assert "Autonomous Understanding, Reasoning and Action" in system_text
+        assert "not_implemented" in system_text
+
+        saved = client.get("/api/conversations/e2e-chat-test/messages")
+        assert saved.status_code == 200
+        assert [item["role"] for item in saved.json()["messages"]] == ["user", "assistant"]
+
+
+def test_chat_stream_injects_runtime_capabilities_and_persists_response(monkeypatch):
+    from backend.app.routers import api
+
+    captured = {}
+
+    async def fake_capabilities():
+        return {"simulation": {"connected": False}}
+
+    async def fake_stream(messages, model):
+        captured["messages"] = messages
+        yield "AURA "
+        yield "streamed response"
+
+    monkeypatch.setattr(api, "get_runtime_capability_context", fake_capabilities)
+    monkeypatch.setattr(api.ollama, "stream", fake_stream)
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/chat/stream",
+            json={"message": "Stream a response", "conversation_id": "e2e-stream-test"},
+        )
+        assert response.status_code == 200
+        assert '"token": "AURA "' in response.text
+        assert '"done": true' in response.text
+        system_text = "\n".join(
+            item["content"] for item in captured["messages"] if item["role"] == "system"
+        )
+        assert "connected" in system_text
+
+        saved = client.get("/api/conversations/e2e-stream-test/messages")
+        assert [item["role"] for item in saved.json()["messages"]] == ["user", "assistant"]
+        assert saved.json()["messages"][-1]["content"] == "AURA streamed response"
+
+
+def test_uploaded_image_route_calls_inspection_adapter(monkeypatch):
+    from backend.app.routers import platform
+
+    monkeypatch.setattr(
+        platform,
+        "record_event",
+        lambda *args, **kwargs: None,
+    )
+    monkeypatch.setattr(
+        "backend.app.vision.service.inspect_image",
+        lambda path: {"width": 2, "height": 3, "channels": 3, "detector": "none", "objects": []},
+    )
+
+    with TestClient(app) as client:
+        response = client.post(
+            "/api/vision/inspect",
+            files={"file": ("sample.png", b"test-image-bytes", "image/png")},
+        )
+    assert response.status_code == 200
+    assert response.json()["width"] == 2
+    assert response.json()["detector"] == "none"
+
+
+def test_voice_routes_call_optional_adapters(monkeypatch, tmp_path):
+    from backend.app.routers import platform
+
+    monkeypatch.setattr(platform, "record_event", lambda *args, **kwargs: None)
+
+    class FakeVoiceService:
+        def transcribe(self, audio_path):
+            assert Path(audio_path).read_bytes() == b"fake-audio"
+            return "hello AURA"
+
+        def speak_to_file(self, text, output_path):
+            Path(output_path).write_bytes(b"RIFFfake-wav")
+            return output_path
+
+    monkeypatch.setattr("backend.app.voice.service.voice_service", FakeVoiceService())
+
+    with TestClient(app) as client:
+        transcription = client.post(
+            "/api/voice/transcribe",
+            files={"file": ("sample.wav", b"fake-audio", "audio/wav")},
+        )
+        speech = client.post("/api/voice/speak", json={"text": "Hello"})
+    assert transcription.status_code == 200
+    assert transcription.json() == {"text": "hello AURA"}
+    assert speech.status_code == 200
+    assert speech.headers["content-type"].startswith("audio/wav")
+    assert speech.content == b"RIFFfake-wav"
