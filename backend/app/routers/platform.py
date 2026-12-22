@@ -7,6 +7,7 @@ from pydantic import BaseModel, Field
 from backend.app.providers.manager import provider_manager
 from backend.app.providers.base import AIRequest
 from backend.app.core.identity import with_aura_identity
+from backend.app.core.capabilities import get_runtime_capability_context
 from backend.app.security.secrets import safe_config_status
 from backend.app.agents.registry import registry
 from backend.app.agents.orchestrator import orchestrator
@@ -36,7 +37,8 @@ async def capabilities():
       "4":"3D Digital Twin","5":"Simulation & Environment Control","6":"Multi-Agent Intelligence",
       "7":"Android Integration & Proactive Intelligence","8":"Final Integration, Security & Deployment"},
       "providers":await provider_manager.availability(),
-      "optional":{"voice":"faster-whisper / pyttsx3","vision":"opencv-python","simulation":"Webots"}}
+      "optional":{"voice":"faster-whisper / pyttsx3","vision":"opencv-python","simulation":"Webots"},
+      "runtime":await get_runtime_capability_context()}
 
 @router.get("/providers")
 async def providers():
@@ -46,7 +48,8 @@ async def providers():
 @router.post("/providers/generate")
 async def provider_generate(body:ProviderRequest):
     try:
-        answer=await provider_manager.generate(AIRequest(messages=with_aura_identity([{"role":"user","content":body.message}]),model=body.model),body.provider)
+        capabilities=await get_runtime_capability_context()
+        answer=await provider_manager.generate(AIRequest(messages=with_aura_identity([{"role":"user","content":body.message}],capabilities),model=body.model),body.provider)
         record_event("provider.generate",{"provider":body.provider})
         return {"provider":body.provider,"model":body.model,"response":answer}
     except (ValueError,KeyError) as exc: raise HTTPException(400,str(exc))
@@ -74,9 +77,8 @@ async def world_upsert(body:WorldEntity):
 
 @router.get("/simulation/status")
 async def simulation_status():
-    configured=bool(os.getenv("WEBOTS_HOME") or os.getenv("AURA_WEBOTS_URL"))
-    return {"configured":configured,"engine":"Webots","connected":False,
-            "message":"A Webots controller bridge is required for live simulation state."}
+    runtime=await get_runtime_capability_context()
+    return {**runtime["simulation"],"message":"A Webots controller bridge is required for live simulation state."}
 
 @router.post("/android/events")
 async def android_event(body:DeviceEvent,x_aura_device_token:str|None=Header(default=None)):
