@@ -115,7 +115,7 @@ function Sidebar({
 
                 <button
                   type="button"
-                  className="gpt-chat-rename"
+                  className="gpt-chat-delete gpt-chat-rename"
                   onClick={() => {
                     const nextTitle = window.prompt("Rename conversation", conversation.title || "New conversation");
                     if (nextTitle !== null && nextTitle.trim()) onRename(conversation.id, nextTitle.trim());
