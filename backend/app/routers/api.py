@@ -163,7 +163,7 @@ def ensure_conversation(conversation_id: str) -> None:
             (conversation_id, "New conversation"),
         )
 
-@router.get("/providers")
+@router.get("/providers/catalog")
 def providers():
     """Return configured provider identifiers without exposing credentials."""
     return {"providers": provider_manager.available_names(), "default": "ollama"}
