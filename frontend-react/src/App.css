@@ -238,6 +238,10 @@
   opacity: 1;
 }
 
+.gpt-chat-rename {
+  margin-right: 1px;
+}
+
 .gpt-chat-delete:hover {
   color: #ffffff;
   background: #27272a;
