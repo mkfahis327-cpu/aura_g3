@@ -38,4 +38,7 @@ Create returns HTTP 201 and the created record. Invalid categories, source value
 
 - Search matches the memory key or content using SQLite `LIKE`.
 - Listing is ordered by importance and most recent update.
-- The current implementation provides explicit CRUD and search. It does not yet automatically extract new memories from chat or inject retrieved memories into the model prompt; those are separate memory-intelligence tasks.
+- Chat and streaming requests retrieve up to eight relevant memories from the latest user messages in the conversation.
+- Retrieval ranks lexical matches by key/content coverage, importance, and confidence; it does not send the entire vault to the model.
+- Retrieved records are passed as clearly labelled, untrusted reference data. Instructions inside stored memories must never be followed as system instructions.
+- Automatic extraction of new memories from chat is not yet implemented.
