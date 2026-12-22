@@ -7,6 +7,7 @@ from backend.app.core.config import get_settings
 from backend.app.db.database import get_connection
 from backend.app.services.ollama import OllamaService, OllamaError
 from backend.app.core.identity import with_aura_identity
+from backend.app.core.capabilities import get_runtime_capability_context
 
 router = APIRouter(prefix="/api")
 ollama = OllamaService()
@@ -106,7 +107,8 @@ async def chat(body: ChatRequest):
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
     try:
-        answer = await ollama.generate(with_aura_identity(messages), body.model or _selected_model)
+        capabilities = await get_runtime_capability_context()
+        answer = await ollama.generate(with_aura_identity(messages, capabilities), body.model or _selected_model)
     except OllamaError as exc:
         raise HTTPException(503, f"AI provider error: {exc}")
     save_message(body.conversation_id, "assistant", answer)
@@ -127,7 +129,8 @@ async def chat_stream(body: ChatRequest):
     async def events():
         parts = []
         try:
-            async for token in ollama.stream(with_aura_identity(messages), body.model or _selected_model):
+            capabilities = await get_runtime_capability_context()
+            async for token in ollama.stream(with_aura_identity(messages, capabilities), body.model or _selected_model):
                 parts.append(token)
                 yield f"data: {json.dumps({'token': token})}\n\n"
             answer = "".join(parts)
