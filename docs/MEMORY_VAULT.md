@@ -41,4 +41,9 @@ Create returns HTTP 201 and the created record. Invalid categories, source value
 - Chat and streaming requests retrieve up to eight relevant memories from the latest user messages in the conversation.
 - Retrieval ranks lexical matches by key/content coverage, importance, and confidence; it does not send the entire vault to the model.
 - Retrieved records are passed as clearly labelled, untrusted reference data. Instructions inside stored memories must never be followed as system instructions.
-- Automatic extraction of new memories from chat is not yet implemented.
+- After a successful normal or streaming chat response, AURA asks the active Ollama model to extract up to three durable candidates from the current user message only.
+- Candidates must pass strict category, field, confidence, and credential/sensitive-data checks before they can be stored with source `chat`.
+- Empty, malformed, low-confidence, temporary, speculative, credential-like, and sensitive candidates are discarded.
+- Automatic extraction is best-effort: failures do not fail the user's chat response.
+- Existing memories with the same category and key are deduplicated. Only existing `chat` memories may be refreshed; `manual` and `system` records are never overwritten by automatic extraction.
+- Automatic extraction currently uses the active Ollama model. Provider-independent extraction can be added when the provider manager is integrated into the chat path.
