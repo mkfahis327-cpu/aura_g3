@@ -1,0 +1,48 @@
+.gpt-markdown {
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.gpt-markdown > :first-child { margin-top: 0; }
+.gpt-markdown > :last-child { margin-bottom: 0; }
+.gpt-markdown p { margin: 0 0 0.85em; white-space: normal; }
+.gpt-markdown h1, .gpt-markdown h2, .gpt-markdown h3,
+.gpt-markdown h4, .gpt-markdown h5, .gpt-markdown h6 {
+  color: #fff; font-weight: 700; line-height: 1.35;
+  margin: 1.15em 0 0.55em;
+}
+.gpt-markdown h1 { font-size: 1.55em; }
+.gpt-markdown h2 { font-size: 1.3em; }
+.gpt-markdown h3 { font-size: 1.12em; }
+.gpt-markdown strong { color: #fff; font-weight: 750; }
+.gpt-markdown em { font-style: italic; }
+.gpt-markdown ul, .gpt-markdown ol {
+  margin: 0.55em 0 1em; padding-left: 1.6em;
+}
+.gpt-markdown li { margin: 0.25em 0; padding-left: 0.15em; }
+.gpt-markdown li > p { margin: 0.2em 0; }
+.gpt-markdown blockquote {
+  margin: 0.8em 0; padding: 0.15em 1em;
+  border-left: 3px solid #71717a; color: #a1a1aa;
+}
+.gpt-markdown a { color: #a5b4fc; text-decoration: underline; text-underline-offset: 3px; }
+.gpt-markdown code {
+  padding: 0.15em 0.4em; border-radius: 5px;
+  background: #27272a; color: #e4e4e7;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.88em;
+}
+.gpt-markdown pre {
+  overflow-x: auto; margin: 0.8em 0; padding: 14px;
+  border: 1px solid #3f3f46; border-radius: 10px; background: #111113;
+}
+.gpt-markdown pre code { padding: 0; background: transparent; font-size: 0.86em; }
+.gpt-markdown table {
+  display: block; width: 100%; overflow-x: auto; border-collapse: collapse;
+  margin: 0.8em 0; font-size: 0.92em;
+}
+.gpt-markdown th, .gpt-markdown td {
+  padding: 8px 11px; border: 1px solid #3f3f46; text-align: left;
+}
+.gpt-markdown th { background: #18181b; color: #fff; }
+.gpt-markdown hr { border: 0; border-top: 1px solid #3f3f46; margin: 1.2em 0; }
+.gpt-markdown input[type="checkbox"] { accent-color: #fff; margin-right: 0.5em; }
+.gpt-user-bubble.gpt-markdown p { font-size: 15px; line-height: 1.6; }
