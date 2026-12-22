@@ -129,3 +129,32 @@ def test_voice_routes_call_optional_adapters(monkeypatch, tmp_path):
     assert speech.status_code == 200
     assert speech.headers["content-type"].startswith("audio/wav")
     assert speech.content == b"RIFFfake-wav"
+
+
+def test_capability_snapshot_reflects_runtime_configuration(monkeypatch):
+    from backend.app.core import capabilities
+
+    async def fake_availability():
+        return {"ollama": True, "openai": False}
+
+    monkeypatch.setattr(capabilities.provider_manager, "availability", fake_availability)
+    monkeypatch.setattr(capabilities.provider_manager, "available_names", lambda: ["ollama"])
+    monkeypatch.setattr(capabilities, "_module_available", lambda name: True)
+    monkeypatch.setenv("AURA_DEFAULT_PROVIDER", "ollama")
+    monkeypatch.setenv("WEBOTS_HOME", "C:/Webots")
+    monkeypatch.setenv("AURA_DEVICE_TOKEN", "test-token")
+
+    with TestClient(app) as client:
+        response = client.get("/api/system/capabilities")
+        simulation = client.get("/api/simulation/status")
+
+    assert response.status_code == 200
+    runtime = response.json()["runtime"]
+    assert runtime["ai"]["default_provider_available"] is True
+    assert runtime["ai"]["providers"]["openai"] is False
+    assert runtime["vision"]["uploaded_image_inspection"] == "available"
+    assert runtime["voice"]["speech_to_text_upload"] == "available"
+    assert runtime["simulation"]["configured"] is True
+    assert runtime["simulation"]["connected"] is False
+    assert runtime["android"]["device_token_configured"] is True
+    assert simulation.json()["connected"] is False
