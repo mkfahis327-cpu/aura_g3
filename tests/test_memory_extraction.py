@@ -33,13 +33,13 @@ def test_extraction_stores_chat_memory_and_preserves_manual(monkeypatch):
             ("project", "aura_stack", "Manually curated stack.", 10, 1.0, "manual"),
         )
 
-    async def fake_generate(self, messages, model=None):
+    async def fake_generate(request, provider=None):
         return json.dumps({"memories": [
             {"category": "project", "key": "aura_stack", "content": "AURA uses FastAPI and SQLite.", "importance": 8, "confidence": 0.95},
             {"category": "preference", "key": "technical_answers", "content": "Prefers concise technical answers.", "importance": 7, "confidence": 0.9},
         ]})
 
-    monkeypatch.setattr("backend.app.services.memory_extraction.OllamaService.generate", fake_generate)
+    monkeypatch.setattr("backend.app.services.memory_extraction.provider_manager.generate", fake_generate)
     try:
         saved = asyncio.run(extract_and_store_memories(
             "For my AURA project, I consistently use FastAPI and SQLite. I prefer concise technical answers."
@@ -60,7 +60,7 @@ def test_extraction_stores_chat_memory_and_preserves_manual(monkeypatch):
 def test_extraction_skips_credential_like_input(monkeypatch):
     called = {"value": False}
 
-    async def fake_generate(self, messages, model=None):
+    async def fake_generate(request, provider=None):
         called["value"] = True
         return '{"memories":[]}'
 
