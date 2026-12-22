@@ -53,7 +53,7 @@ def test_conversation_rename_and_title_generation():
 
 def test_provider_catalog_and_blank_chat_validation():
     with TestClient(app) as client:
-        providers = client.get("/api/providers")
+        providers = client.get("/api/providers/catalog")
         assert providers.status_code == 200
         assert "ollama" in providers.json()["providers"]
         assert "OPENAI_API_KEY" not in providers.text
