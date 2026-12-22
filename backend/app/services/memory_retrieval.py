@@ -13,7 +13,7 @@ _STOP_WORDS = {
     "what", "when", "where", "which", "with", "would", "your", "tell", "give",
     "explain", "remember", "know", "want", "need", "using", "used",
 }
-_TOKEN_RE = re.compile(r"[a-zA-Z0-9_]{3,}")
+_TOKEN_RE = re.compile(r"[a-zA-Z0-9]{3,}")
 
 
 def _terms(text: str) -> list[str]:
