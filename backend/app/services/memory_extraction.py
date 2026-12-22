@@ -110,18 +110,17 @@ async def extract_and_store_memories(user_message: str, model: str | None = None
         with get_connection() as conn:
             for item in candidates:
                 existing = conn.execute(
-                    "SELECT id, source, content FROM memories WHERE category=? "
+                    "SELECT id, source, content, key FROM memories WHERE category=? "
                     "AND (lower(key)=lower(?) OR source IN ('manual','system')) ORDER BY id",
                     (item["category"], item["key"]),
                 ).fetchall()
-                match = next(
-                    (row for row in existing
-                     if row["source"] == "chat" and row["key"] if False),
-                    None,
-                )
                 # Exact key matches are handled first. User-managed records are
                 # protected; near-duplicate user-managed records are not copied.
-                exact = next((row for row in existing if row["source"] == "chat"), None)
+                exact = next(
+                    (row for row in existing
+                     if row["source"] == "chat" and row["key"].lower() == item["key"].lower()),
+                    None,
+                )
                 protected_duplicate = any(
                     row["source"] in {"manual", "system"} and _near_duplicate(row["content"], item["content"])
                     for row in existing
