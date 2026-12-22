@@ -55,18 +55,25 @@ def list_memories(category: str | None = None, source: str | None = None, limit:
     return {"memories": [dict(row) for row in rows], "total": total, "limit": limit, "offset": offset}
 
 @router.get("/memories/search")
-def search_memories(q: str, category: str | None = None, limit: int = 200):
+def search_memories(q: str, category: str | None = None, source: str | None = None, limit: int = 200):
     query = q.strip()
     if not query:
         raise HTTPException(422, "Search query must not be empty")
     if category is not None and category not in {"preference", "fact", "project"}:
         raise HTTPException(400, "Invalid memory category")
+    if source is not None and source not in {"manual", "chat", "system"}:
+        raise HTTPException(400, "Invalid memory source")
     pattern, limit = f"%{query}%", min(max(limit, 1), 500)
+    clauses, params = ["(key LIKE ? OR content LIKE ?)"], [pattern, pattern]
+    if category:
+        clauses.append("category=?")
+        params.append(category)
+    if source:
+        clauses.append("source=?")
+        params.append(source)
+    where = " AND ".join(clauses)
     with get_connection() as conn:
-        if category:
-            rows = conn.execute("SELECT * FROM memories WHERE category=? AND (key LIKE ? OR content LIKE ?) ORDER BY importance DESC, updated_at DESC LIMIT ?", (category, pattern, pattern, limit)).fetchall()
-        else:
-            rows = conn.execute("SELECT * FROM memories WHERE key LIKE ? OR content LIKE ? ORDER BY importance DESC, updated_at DESC LIMIT ?", (pattern, pattern, limit)).fetchall()
+        rows = conn.execute(f"SELECT * FROM memories WHERE {where} ORDER BY importance DESC, updated_at DESC LIMIT ?", (*params, limit)).fetchall()
     return {"memories": [dict(row) for row in rows], "total": len(rows)}
 
 @router.get("/memories/settings")
