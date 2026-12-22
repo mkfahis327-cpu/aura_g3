@@ -37,10 +37,10 @@ def with_aura_identity(
         import json
 
         system_content += (
-            "\\n\\nVERIFIED RUNTIME CAPABILITY SNAPSHOT\\n"
+            "\n\nVERIFIED RUNTIME CAPABILITY SNAPSHOT\n"
             "The following JSON is current application status, not a roadmap. "
             "Use it to answer what is available now and what needs setup. "
-            "Do not infer connections or capabilities beyond these fields.\\n"
+            "Do not infer connections or capabilities beyond these fields.\n"
             + json.dumps(capability_context, ensure_ascii=False, sort_keys=True)
         )
     return [{"role": "system", "content": system_content}, *messages]
