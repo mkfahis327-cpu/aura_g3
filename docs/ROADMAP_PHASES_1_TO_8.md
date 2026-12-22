@@ -31,10 +31,10 @@ AURA means **Autonomous Understanding, Reasoning and Action**. The master roadma
 | 11 | Automatic memory extraction | Implemented; extraction is best-effort |
 | 12 | React workspace and chat UI | Implemented |
 | 13 | Model selection and UI/backend API integration | Implemented for local Ollama models |
-| 14 | Context budgeting, intent classification and task planning | Partial; bounded recent-message history and agent planning exist, but token-budgeted context and reference-style intent/task workflow are not fully integrated |
+| 14 | Context budgeting and intent classification | Implemented with a 6,000-token estimated budget, recent-turn prioritization and an intent classification endpoint; durable dependency-aware task tracking remains partial |
 | 15 | Regression tests, optimization and documentation | In progress; require latest CI and target-machine verification |
 
-**Phase 1 exit status: not yet certified complete.** The missing work is primarily a token-aware context budget, integrated intent classification and durable dependency-aware task planning, followed by complete regression testing.
+**Phase 1 exit status: not yet certified complete.** The remaining Phase 1 gap is durable dependency-aware task planning and its lifecycle tests, followed by target-machine integration verification.
 
 ## Phase 1.5 — Provider Independence, Memory and Workspace Integration
 
@@ -44,10 +44,10 @@ AURA means **Autonomous Understanding, Reasoning and Action**. The master roadma
 | 2 | Ollama provider | Implemented |
 | 3 | Optional OpenAI-compatible providers (OpenAI, Groq, Gemini) | Implemented when keys are configured |
 | 4 | Optional Claude provider | Implemented when key is configured |
-| 5 | Explicit provider selection for normal and streaming chat | Implemented in this branch; CI pending |
+| 5 | Explicit provider selection for normal and streaming chat and memory extraction | Implemented in this branch; CI pending |
 | 6 | Provider catalog and availability endpoints | Implemented in this branch; CI pending |
 | 7 | React provider selector and cloud model-name input | Implemented in this branch; frontend build pending |
-| 8 | Model-generated conversation title in reference style | Implemented: model asked for 3–6 words and maximum 50 characters; deterministic fallback preserves chat availability |
+| 8 | Model-generated conversation title in reference style | Implemented: selected model asked for 3–6 words and maximum 50 characters; deterministic fallback preserves chat availability |
 
 **Phase 1.5 exit status: implementation added; awaiting CI and local provider tests.** Cloud providers remain opt-in and appear only when their environment key is configured. The provider catalog never returns credentials. Ollama remains the default.
 
