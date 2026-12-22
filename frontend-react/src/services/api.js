@@ -64,7 +64,7 @@ export async function streamChat(conversationId, message, onToken, model, provid
   } finally { reader.releaseLock(); }
 }
 export async function getProviders() {
-  return (await request("/api/providers")).json();
+  return (await request("/api/providers/catalog")).json();
 }
 export async function getModels() {
   const [modelData,current] = await Promise.all([
