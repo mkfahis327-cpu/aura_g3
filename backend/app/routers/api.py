@@ -10,6 +10,9 @@ from backend.app.core.identity import with_aura_identity
 from backend.app.core.capabilities import get_runtime_capability_context
 from backend.app.services.memory_retrieval import retrieve_relevant_memories, with_memory_context
 from backend.app.services.memory_extraction import extract_and_store_memories
+from backend.app.providers.manager import provider_manager
+from backend.app.providers.base import AIRequest
+from backend.app.services.titles import generate_conversation_title
 
 router = APIRouter(prefix="/api")
 ollama = OllamaService()
@@ -140,6 +143,7 @@ class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=10000)
     conversation_id: str = "main"
     model: str | None = None
+    provider: str = Field(default="ollama", min_length=1, max_length=40)
 
 class SelectModelRequest(BaseModel):
     model: str = Field(min_length=1, max_length=200)
@@ -150,6 +154,15 @@ def ensure_conversation(conversation_id: str) -> None:
             "INSERT OR IGNORE INTO conversations(id, title) VALUES (?, ?)",
             (conversation_id, "New conversation"),
         )
+
+@router.get("/providers")
+def providers():
+    """Return configured provider identifiers without exposing credentials."""
+    return {"providers": provider_manager.available_names(), "default": "ollama"}
+
+@router.get("/providers/availability")
+async def provider_availability():
+    return {"availability": await provider_manager.availability()}
 
 @router.get("/models")
 async def models():
@@ -187,12 +200,18 @@ def make_conversation_title(message: str) -> str:
     return title[:80] or "New conversation"
 
 
-def update_conversation_title_if_new(conversation_id: str, first_message: str) -> None:
+async def update_conversation_title_if_new(conversation_id: str, first_message: str, provider: str, model: str) -> None:
+    """Generate a concise 3–6 word title with a deterministic fallback."""
+    with get_connection() as conn:
+        row = conn.execute("SELECT title FROM conversations WHERE id=?", (conversation_id,)).fetchone()
+    if row is None or row["title"].strip().casefold() not in {"new conversation", "new chat"}:
+        return
+    title = await generate_conversation_title(first_message, provider=provider, model=model)
     with get_connection() as conn:
         conn.execute(
             "UPDATE conversations SET title=?, updated_at=CURRENT_TIMESTAMP "
             "WHERE id=? AND lower(title) IN ('new conversation', 'new chat')",
-            (make_conversation_title(first_message), conversation_id),
+            (title, conversation_id),
         )
 
 
@@ -267,13 +286,17 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
-    update_conversation_title_if_new(body.conversation_id, body.message)
+    try:
+        provider_manager.get(body.provider)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await update_conversation_title_if_new(body.conversation_id, body.message, body.provider, body.model or _selected_model)
     try:
         capabilities = await get_runtime_capability_context()
         memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
         memory_context = retrieve_relevant_memories(memory_query)
         prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
-        answer = await ollama.generate(prompt_messages, body.model or _selected_model)
+        answer = await provider_manager.generate(AIRequest(messages=prompt_messages, model=body.model or _selected_model), provider=body.provider)
     except OllamaError as exc:
         raise HTTPException(503, f"AI provider error: {exc}")
     save_message(body.conversation_id, "assistant", answer)
@@ -291,7 +314,11 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
-    update_conversation_title_if_new(body.conversation_id, body.message)
+    try:
+        provider_manager.get(body.provider)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    await update_conversation_title_if_new(body.conversation_id, body.message, body.provider, body.model or _selected_model)
 
     async def events():
         parts = []
@@ -300,7 +327,7 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
             memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
             memory_context = retrieve_relevant_memories(memory_query)
             prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
-            async for token in ollama.stream(prompt_messages, body.model or _selected_model):
+            async for token in provider_manager.stream(AIRequest(messages=prompt_messages, model=body.model or _selected_model), provider=body.provider):
                 parts.append(token)
                 yield f"data: {json.dumps({'token': token})}\n\n"
             answer = "".join(parts)
