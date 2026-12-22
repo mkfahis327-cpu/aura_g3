@@ -14,6 +14,7 @@ from backend.app.providers.manager import provider_manager
 from backend.app.providers.base import AIRequest
 from backend.app.services.titles import generate_conversation_title
 from backend.app.services.context_budget import fit_context
+from backend.app.services.intent import classify_intent
 
 router = APIRouter(prefix="/api")
 ollama = OllamaService()
@@ -164,6 +165,10 @@ def ensure_conversation(conversation_id: str) -> None:
             (conversation_id, "New conversation"),
         )
 
+@router.post("/intent/classify")
+def classify_message_intent(body: ChatRequest):
+    return classify_intent(body.message)
+
 @router.get("/providers/catalog")
 def providers():
     """Return configured provider identifiers without exposing credentials."""
@@ -310,7 +315,7 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
         raise HTTPException(503, f"AI provider error: {exc}") from exc
     save_message(body.conversation_id, "assistant", answer)
     background_tasks.add_task(extract_and_store_memories, body.message, body.model or _selected_model, body.provider)
-    return {"response": answer, "conversation_id": body.conversation_id, "model": body.model or _selected_model}
+    return {"response": answer, "conversation_id": body.conversation_id, "model": body.model or _selected_model, "intent": classify_intent(body.message)}
 
 @router.post("/chat/stream")
 async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
