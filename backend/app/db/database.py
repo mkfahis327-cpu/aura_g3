@@ -39,6 +39,11 @@ def initialize_database() -> None:
         );
         CREATE INDEX IF NOT EXISTS idx_memories_category ON memories(category);
         CREATE INDEX IF NOT EXISTS idx_memories_key ON memories(key);
+        CREATE TABLE IF NOT EXISTS app_settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        );
+        INSERT OR IGNORE INTO app_settings(key, value) VALUES ('automatic_memory_enabled', 'true');
         """)
 
 @contextmanager
