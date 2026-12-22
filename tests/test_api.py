@@ -20,3 +20,32 @@ def test_conversation_lifecycle():
         assert messages.json()["messages"] == []
         deleted = client.delete(f"/api/conversations/{conversation_id}")
         assert deleted.json()["deleted"] is True
+
+
+def test_conversation_rename_and_title_generation():
+    initialize_database()
+    with TestClient(app) as client:
+        created = client.post("/api/conversations")
+        assert created.status_code == 200
+        conversation_id = created.json()["id"]
+
+        renamed = client.put(
+            f"/api/conversations/{conversation_id}",
+            json={"title": "AURA project planning"},
+        )
+        assert renamed.status_code == 200
+        assert renamed.json()["title"] == "AURA project planning"
+
+        blank = client.put(
+            f"/api/conversations/{conversation_id}",
+            json={"title": "   "},
+        )
+        assert blank.status_code == 422
+
+        missing = client.put(
+            "/api/conversations/does-not-exist",
+            json={"title": "Missing"},
+        )
+        assert missing.status_code == 404
+
+        assert client.delete(f"/api/conversations/{conversation_id}").status_code == 200
