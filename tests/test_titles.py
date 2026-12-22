@@ -14,4 +14,4 @@ def test_model_title_uses_reference_three_to_six_word_format():
 def test_invalid_model_title_uses_fallback():
     with patch("backend.app.services.titles.provider_manager.generate", new=AsyncMock(return_value="AURA")):
         title = asyncio.run(generate_conversation_title("Build a useful AURA project workspace"))
-    assert title == "Build a useful AURA project"
+    assert title == "Build a useful AURA project workspace"
