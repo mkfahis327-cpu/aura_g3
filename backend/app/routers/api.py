@@ -8,6 +8,7 @@ from backend.app.db.database import get_connection
 from backend.app.services.ollama import OllamaService, OllamaError
 from backend.app.core.identity import with_aura_identity
 from backend.app.core.capabilities import get_runtime_capability_context
+from backend.app.services.memory_retrieval import retrieve_relevant_memories, with_memory_context
 
 router = APIRouter(prefix="/api")
 ollama = OllamaService()
@@ -197,7 +198,10 @@ async def chat(body: ChatRequest):
     save_message(body.conversation_id, "user", body.message)
     try:
         capabilities = await get_runtime_capability_context()
-        answer = await ollama.generate(with_aura_identity(messages, capabilities), body.model or _selected_model)
+        memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
+        memory_context = retrieve_relevant_memories(memory_query)
+        prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
+        answer = await ollama.generate(prompt_messages, body.model or _selected_model)
     except OllamaError as exc:
         raise HTTPException(503, f"AI provider error: {exc}")
     save_message(body.conversation_id, "assistant", answer)
@@ -219,7 +223,10 @@ async def chat_stream(body: ChatRequest):
         parts = []
         try:
             capabilities = await get_runtime_capability_context()
-            async for token in ollama.stream(with_aura_identity(messages, capabilities), body.model or _selected_model):
+            memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
+            memory_context = retrieve_relevant_memories(memory_query)
+            prompt_messages = with_memory_context(with_aura_identity(messages, capabilities), memory_context)
+            async for token in ollama.stream(prompt_messages, body.model or _selected_model):
                 parts.append(token)
                 yield f"data: {json.dumps({'token': token})}\n\n"
             answer = "".join(parts)
