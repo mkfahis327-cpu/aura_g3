@@ -28,6 +28,19 @@ TRUTHFUL CAPABILITY RULES
 """.strip()
 
 
-def with_aura_identity(messages: list[dict[str, str]]) -> list[dict[str, str]]:
-    """Prepend AURA identity while preserving the supplied conversation messages."""
-    return [{"role": "system", "content": AURA_SYSTEM_PROMPT}, *messages]
+def with_aura_identity(
+    messages: list[dict[str, str]], capability_context: dict | None = None
+) -> list[dict[str, str]]:
+    """Prepend AURA identity and, when supplied, verified runtime capability status."""
+    system_content = AURA_SYSTEM_PROMPT
+    if capability_context is not None:
+        import json
+
+        system_content += (
+            "\\n\\nVERIFIED RUNTIME CAPABILITY SNAPSHOT\\n"
+            "The following JSON is current application status, not a roadmap. "
+            "Use it to answer what is available now and what needs setup. "
+            "Do not infer connections or capabilities beyond these fields.\\n"
+            + json.dumps(capability_context, ensure_ascii=False, sort_keys=True)
+        )
+    return [{"role": "system", "content": system_content}, *messages]
