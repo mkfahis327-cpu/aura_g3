@@ -24,6 +24,7 @@ function App() {
   const [conversations, setConversations] = useState([]);
   const [activeId, setActiveId] = useState(null);
   const [activeModel, setActiveModel] = useState("llama3.2:3b");
+  const [activeProvider, setActiveProvider] = useState("ollama");
   const [backendOnline, setBackendOnline] = useState(false);
   const [reconnecting, setReconnecting] = useState(false);
   const [initializing, setInitializing] = useState(true);
@@ -253,6 +254,8 @@ function App() {
             <ModelSelector
               activeModel={activeModel}
               onModelChange={setActiveModel}
+              activeProvider={activeProvider}
+              onProviderChange={setActiveProvider}
               backendOnline={backendOnline}
             />
           </div>
@@ -319,6 +322,7 @@ function App() {
             conversationId={activeId}
             onConversationUpdated={refreshConversations}
             activeModel={activeModel}
+            activeProvider={activeProvider}
             backendOnline={backendOnline}
             onGeneratingChange={setIsGenerating}
             previewMessages={previewStore[activeId] || []}
