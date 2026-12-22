@@ -1,5 +1,5 @@
-import asyncio
 from pathlib import Path
+from uuid import uuid4
 
 from fastapi.testclient import TestClient
 
@@ -10,6 +10,7 @@ def test_chat_injects_aura_identity_and_runtime_capabilities(monkeypatch):
     from backend.app.routers import api
 
     captured = {}
+    conversation_id = f"e2e-chat-{uuid4().hex}"
 
     async def fake_capabilities():
         return {
@@ -29,7 +30,7 @@ def test_chat_injects_aura_identity_and_runtime_capabilities(monkeypatch):
     with TestClient(app) as client:
         response = client.post(
             "/api/chat",
-            json={"message": "What can you do?", "conversation_id": "e2e-chat-test"},
+            json={"message": "What can you do?", "conversation_id": conversation_id},
         )
         assert response.status_code == 200
         assert response.json()["response"] == "AURA test response"
@@ -40,7 +41,7 @@ def test_chat_injects_aura_identity_and_runtime_capabilities(monkeypatch):
         assert "Autonomous Understanding, Reasoning and Action" in system_text
         assert "not_implemented" in system_text
 
-        saved = client.get("/api/conversations/e2e-chat-test/messages")
+        saved = client.get(f"/api/conversations/{conversation_id}/messages")
         assert saved.status_code == 200
         assert [item["role"] for item in saved.json()["messages"]] == ["user", "assistant"]
 
@@ -49,6 +50,7 @@ def test_chat_stream_injects_runtime_capabilities_and_persists_response(monkeypa
     from backend.app.routers import api
 
     captured = {}
+    conversation_id = f"e2e-stream-{uuid4().hex}"
 
     async def fake_capabilities():
         return {"simulation": {"connected": False}}
@@ -64,7 +66,7 @@ def test_chat_stream_injects_runtime_capabilities_and_persists_response(monkeypa
     with TestClient(app) as client:
         response = client.post(
             "/api/chat/stream",
-            json={"message": "Stream a response", "conversation_id": "e2e-stream-test"},
+            json={"message": "Stream a response", "conversation_id": conversation_id},
         )
         assert response.status_code == 200
         assert '"token": "AURA "' in response.text
@@ -74,7 +76,7 @@ def test_chat_stream_injects_runtime_capabilities_and_persists_response(monkeypa
         )
         assert "connected" in system_text
 
-        saved = client.get("/api/conversations/e2e-stream-test/messages")
+        saved = client.get(f"/api/conversations/{conversation_id}/messages")
         assert [item["role"] for item in saved.json()["messages"]] == ["user", "assistant"]
         assert saved.json()["messages"][-1]["content"] == "AURA streamed response"
 
