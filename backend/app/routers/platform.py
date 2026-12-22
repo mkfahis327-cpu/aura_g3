@@ -6,6 +6,7 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from backend.app.providers.manager import provider_manager
 from backend.app.providers.base import AIRequest
+from backend.app.core.identity import with_aura_identity
 from backend.app.security.secrets import safe_config_status
 from backend.app.agents.registry import registry
 from backend.app.agents.orchestrator import orchestrator
@@ -45,7 +46,7 @@ async def providers():
 @router.post("/providers/generate")
 async def provider_generate(body:ProviderRequest):
     try:
-        answer=await provider_manager.generate(AIRequest(messages=[{"role":"user","content":body.message}],model=body.model),body.provider)
+        answer=await provider_manager.generate(AIRequest(messages=with_aura_identity([{"role":"user","content":body.message}]),model=body.model),body.provider)
         record_event("provider.generate",{"provider":body.provider})
         return {"provider":body.provider,"model":body.model,"response":answer}
     except (ValueError,KeyError) as exc: raise HTTPException(400,str(exc))
