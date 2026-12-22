@@ -1,5 +1,8 @@
 import { useState } from "react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import { Sparkles, Copy, Check } from "lucide-react";
+import "./Message.css";
 
 function Message({ message }) {
   const [copied, setCopied] = useState(false);
@@ -16,11 +19,25 @@ function Message({ message }) {
     }
   }
 
+  const formattedContent = (
+    <ReactMarkdown
+      remarkPlugins={[remarkGfm]}
+      components={{
+        a: ({ node, ...props }) => (
+          <a {...props} target="_blank" rel="noopener noreferrer" />
+        ),
+        img: () => null,
+      }}
+    >
+      {message.content || ""}
+    </ReactMarkdown>
+  );
+
   if (isUser) {
     return (
       <div className="gpt-msg-row is-user animate-fade-in">
-        <div className="gpt-user-bubble">
-          <p>{message.content}</p>
+        <div className="gpt-user-bubble gpt-markdown">
+          {formattedContent}
         </div>
       </div>
     );
@@ -31,12 +48,10 @@ function Message({ message }) {
       <div className="gpt-assistant-avatar" aria-hidden="true">
         <Sparkles size={15} />
       </div>
-
       <div className="gpt-assistant-body">
-        <div className="gpt-assistant-text">
-          <p>{message.content}</p>
+        <div className="gpt-assistant-text gpt-markdown">
+          {formattedContent}
         </div>
-
         {message.content && (
           <div className="gpt-msg-actions">
             <button
