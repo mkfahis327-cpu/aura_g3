@@ -1,10 +1,9 @@
-import pytest
+import asyncio
 
 from backend.app.core.capabilities import get_runtime_capability_context
 
 
-@pytest.mark.asyncio
-async def test_runtime_capability_context_reports_missing_live_integrations(monkeypatch):
+def test_runtime_capability_context_reports_missing_live_integrations(monkeypatch):
     from backend.app.core import capabilities
 
     monkeypatch.delenv("WEBOTS_HOME", raising=False)
@@ -14,7 +13,7 @@ async def test_runtime_capability_context_reports_missing_live_integrations(monk
     monkeypatch.setattr(capabilities.provider_manager, "available_names", lambda: ["ollama"])
     monkeypatch.setattr(capabilities, "_module_available", lambda name: False)
 
-    result = await get_runtime_capability_context()
+    result = asyncio.run(get_runtime_capability_context())
 
     assert result["ai"]["providers"] == {"ollama": True}
     assert result["vision"]["live_webcam"] == "not_implemented"
