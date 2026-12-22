@@ -167,7 +167,7 @@ function ChatWindow({
           };
           return updated;
         });
-      });
+      }, activeModel);
 
       if (!receivedToken) {
         setMessages((prev) => {
