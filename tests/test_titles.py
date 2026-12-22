@@ -4,7 +4,7 @@ from backend.app.services.titles import fallback_title, generate_conversation_ti
 
 def test_fallback_title_is_short_and_nonempty():
     title = fallback_title("Build a complete AURA local AI assistant with memory and tools")
-    assert title == "Build a complete AURA local"
+    assert title == "Build a complete AURA local AI"
 
 def test_model_title_uses_reference_three_to_six_word_format():
     with patch("backend.app.services.titles.provider_manager.generate", new=AsyncMock(return_value="AURA Memory Architecture")):
