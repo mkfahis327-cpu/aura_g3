@@ -11,6 +11,7 @@ import {
   getConversations,
   createConversation,
   deleteConversation,
+  renameConversation,
   getModels,
 } from "./services/api";
 import "./App.css";
@@ -110,6 +111,20 @@ function App() {
     }
   }
 
+  async function handleRenameConversation(id, title) {
+    if (!backendOnline) {
+      setConversations((prev) => prev.map((item) => item.id === id ? { ...item, title } : item));
+      return;
+    }
+    try {
+      await renameConversation(id, title);
+      await refreshConversations();
+    } catch (error) {
+      console.error("Conversation rename failed:", error);
+      window.alert("Could not rename conversation: " + error.message);
+    }
+  }
+
   async function handleDeleteConversation(id) {
     if (!window.confirm("Delete this conversation permanently?")) {
       return;
@@ -196,6 +211,7 @@ function App() {
           if (window.innerWidth <= 900) setSidebarOpen(false);
         }}
         onDelete={handleDeleteConversation}
+        onRename={handleRenameConversation}
         activeModel={activeModel}
         isGenerating={isGenerating}
         backendOnline={backendOnline}

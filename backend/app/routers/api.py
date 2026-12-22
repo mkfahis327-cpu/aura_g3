@@ -175,6 +175,44 @@ async def select_model(body: SelectModelRequest):
     _selected_model = body.model
     return {"model": _selected_model}
 
+def make_conversation_title(message: str) -> str:
+    """Create a readable, deterministic title from the first user message."""
+    normalized = " ".join(message.split())
+    if not normalized:
+        return "New conversation"
+    words = normalized.split(" ")
+    title = " ".join(words[:9]).strip(" .,:;!?-")
+    if len(words) > 9:
+        title += "…"
+    return title[:80] or "New conversation"
+
+
+def update_conversation_title_if_new(conversation_id: str, first_message: str) -> None:
+    with get_connection() as conn:
+        conn.execute(
+            "UPDATE conversations SET title=?, updated_at=CURRENT_TIMESTAMP "
+            "WHERE id=? AND lower(title) IN ('new conversation', 'new chat')",
+            (make_conversation_title(first_message), conversation_id),
+        )
+
+
+@router.put("/conversations/{conversation_id}")
+def rename_conversation(conversation_id: str, body: dict):
+    title = str(body.get("title", "")).strip()
+    if not title:
+        raise HTTPException(422, "Conversation title must not be blank")
+    if len(title) > 120:
+        raise HTTPException(422, "Conversation title must be 120 characters or fewer")
+    with get_connection() as conn:
+        cursor = conn.execute(
+            "UPDATE conversations SET title=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+            (title, conversation_id),
+        )
+        if cursor.rowcount == 0:
+            raise HTTPException(404, "Conversation not found")
+    return {"id": conversation_id, "title": title}
+
+
 @router.get("/conversations")
 def conversations():
     with get_connection() as conn:
@@ -229,6 +267,7 @@ async def chat(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
+    update_conversation_title_if_new(body.conversation_id, body.message)
     try:
         capabilities = await get_runtime_capability_context()
         memory_query = "\n".join(item["content"] for item in messages[-8:] if item["role"] == "user")
@@ -252,6 +291,7 @@ async def chat_stream(body: ChatRequest, background_tasks: BackgroundTasks):
     messages = [{"role": row["role"], "content": row["content"]} for row in reversed(history)]
     messages.append({"role": "user", "content": body.message})
     save_message(body.conversation_id, "user", body.message)
+    update_conversation_title_if_new(body.conversation_id, body.message)
 
     async def events():
         parts = []
