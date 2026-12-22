@@ -4,6 +4,7 @@ import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
 import MemoryVault from "./components/MemoryVault";
 import PulseCoreView from "./components/PulseCoreView";
+import WorldView from "./components/WorldView";
 import ModelSelector from "./components/ModelSelector";
 import DotMatrixPulse from "./components/DotMatrixPulse";
 import {
@@ -337,6 +338,8 @@ function App() {
             </div>
           </div>
         )}
+
+        {activeTab === "world" && <WorldView backendOnline={backendOnline} />}
 
         {activeTab === "core" && (
           <div className="gpt-subview-scroll">
