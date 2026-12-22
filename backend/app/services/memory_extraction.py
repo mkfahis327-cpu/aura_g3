@@ -122,7 +122,11 @@ async def extract_and_store_memories(user_message: str, model: str | None = None
                     None,
                 )
                 protected_duplicate = any(
-                    row["source"] in {"manual", "system"} and _near_duplicate(row["content"], item["content"])
+                    row["source"] in {"manual", "system"}
+                    and (
+                        row["key"].lower() == item["key"].lower()
+                        or _near_duplicate(row["content"], item["content"])
+                    )
                     for row in existing
                 )
                 if protected_duplicate:
