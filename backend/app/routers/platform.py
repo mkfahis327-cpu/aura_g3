@@ -155,11 +155,10 @@ async def voice_wake_listener(websocket: WebSocket):
             audio = np.frombuffer(frame, dtype=np.int16)
             if audio.size != 1280:
                 continue
-            predictions = detector.predict(
-                audio,
-                threshold={model_name: threshold},
-                patience={model_name: 2},
-            )
+            # Read the raw model confidence. openWakeWord's patience
+            # post-processing can suppress scores in streaming use; apply
+            # AURA's activation threshold ourselves instead.
+            predictions = detector.predict(audio)
             score = float(predictions.get(model_name, 0.0))
             frame_count += 1
             if frame_count % 25 == 0:
