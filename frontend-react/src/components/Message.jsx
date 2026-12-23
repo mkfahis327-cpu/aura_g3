@@ -54,7 +54,8 @@ function Message({ message }) {
         a: ({ node, ...props }) => (
           <a {...props} target="_blank" rel="noopener noreferrer" />
         ),
-        img: () => null,\n        pre: ({ children, ...props }) => <CodeBlock {...props}>{children}</CodeBlock>,
+        img: () => null,
+        pre: ({ children, ...props }) => <CodeBlock {...props}>{children}</CodeBlock>,
       }}
     >
       {message.content || ""}
