@@ -306,7 +306,10 @@ function ChatWindow({
 
           <VoiceControls
             onTranscript={(transcript) => {
-              setInput(transcript);
+              setInput((previous) => {
+                const existing = previous.trim();
+                return existing ? `${existing}\\n${transcript}` : transcript;
+              });
               textareaRef.current?.focus();
             }}
             latestAssistantText={messages.filter((item) => item.role === "assistant" && item.content).at(-1)?.content || ""}
