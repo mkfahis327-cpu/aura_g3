@@ -63,3 +63,30 @@ button {
 ::-webkit-scrollbar-thumb:hover {
   background: #3f3f46;
 }
+
+
+/* AURA theme tokens. Dark remains the default appearance. */
+:root {
+  --aura-page: #000000;
+  --aura-sidebar: #09090b;
+  --aura-surface: #18181b;
+  --aura-surface-raised: #202024;
+  --aura-border: #27272a;
+  --aura-border-strong: #3f3f46;
+  --aura-text: #f4f4f5;
+  --aura-text-strong: #ffffff;
+  --aura-muted: #a1a1aa;
+}
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --aura-page: #f5f6f8;
+  --aura-sidebar: #ffffff;
+  --aura-surface: #ffffff;
+  --aura-surface-raised: #f0f1f3;
+  --aura-border: #e1e3e8;
+  --aura-border-strong: #c9cdd5;
+  --aura-text: #252832;
+  --aura-text-strong: #111318;
+  --aura-muted: #626875;
+}
