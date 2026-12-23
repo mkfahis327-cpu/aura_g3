@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { PanelLeftOpen, SquarePen, Wifi, WifiOff, RefreshCw } from "lucide-react";
+import { PanelLeftOpen, SquarePen, Wifi, WifiOff, RefreshCw, Sun, Moon, Monitor } from "lucide-react";
 import Sidebar from "./components/Sidebar";
 import ChatWindow from "./components/ChatWindow";
 import MemoryVault from "./components/MemoryVault";
@@ -19,6 +19,28 @@ import "./App.css";
 
 function App() {
   const [activeTab, setActiveTab] = useState("chat");
+  const [themeMode, setThemeMode] = useState(() => {
+    try { return localStorage.getItem("aura-theme") || "dark"; }
+    catch { return "dark"; }
+  });
+  const [systemTheme, setSystemTheme] = useState(() =>
+    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"
+  );
+  const resolvedTheme = themeMode === "system" ? systemTheme : themeMode;
+
+  useEffect(() => {
+    try { localStorage.setItem("aura-theme", themeMode); } catch { /* Storage may be unavailable. */ }
+    document.documentElement.dataset.theme = resolvedTheme;
+    document.documentElement.style.colorScheme = resolvedTheme;
+  }, [themeMode, resolvedTheme]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: light)");
+    const update = (event) => setSystemTheme(event.matches ? "light" : "dark");
+    setSystemTheme(media.matches ? "light" : "dark");
+    media.addEventListener?.("change", update);
+    return () => media.removeEventListener?.("change", update);
+  }, []);
   const [sidebarOpen, setSidebarOpen] = useState(() =>
     typeof window !== "undefined" ? window.innerWidth > 900 : true
   );
@@ -187,7 +209,7 @@ function App() {
   }
 
   return (
-    <div className="gpt-shell">
+    <div className="gpt-shell" data-theme={resolvedTheme}>
       {sidebarOpen && (
         <div
           className="gpt-mobile-backdrop"
@@ -262,6 +284,14 @@ function App() {
           </div>
 
           <div className="gpt-topbar-right">
+            <label className="aura-theme-control" title="Choose appearance">
+              {themeMode === "system" ? <Monitor size={15} /> : resolvedTheme === "light" ? <Sun size={15} /> : <Moon size={15} />}
+              <select aria-label="Theme" value={themeMode} onChange={(event) => setThemeMode(event.target.value)}>
+                <option value="dark">Dark</option>
+                <option value="light">Light</option>
+                <option value="system">System</option>
+              </select>
+            </label>
             <div className="gpt-top-tabs" role="tablist">
               <button
                 type="button"
