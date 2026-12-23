@@ -46,3 +46,55 @@
 .gpt-markdown hr { border: 0; border-top: 1px solid #3f3f46; margin: 1.2em 0; }
 .gpt-markdown input[type="checkbox"] { accent-color: #fff; margin-right: 0.5em; }
 .gpt-user-bubble.gpt-markdown p { font-size: 15px; line-height: 1.6; }
+
+
+/* Light theme: keep assistant Markdown readable on the light canvas. */
+:root[data-theme="light"] .gpt-assistant-text,
+:root[data-theme="light"] .gpt-assistant-text p,
+:root[data-theme="light"] .gpt-assistant-text li,
+:root[data-theme="light"] .gpt-assistant-text span,
+:root[data-theme="light"] .gpt-assistant-text td {
+  color: #252832;
+}
+:root[data-theme="light"] .gpt-assistant-text h1,
+:root[data-theme="light"] .gpt-assistant-text h2,
+:root[data-theme="light"] .gpt-assistant-text h3,
+:root[data-theme="light"] .gpt-assistant-text h4,
+:root[data-theme="light"] .gpt-assistant-text h5,
+:root[data-theme="light"] .gpt-assistant-text h6,
+:root[data-theme="light"] .gpt-assistant-text strong,
+:root[data-theme="light"] .gpt-assistant-text th {
+  color: #111318;
+}
+:root[data-theme="light"] .gpt-assistant-text blockquote {
+  color: #555d6b;
+  border-left-color: #9aa1ad;
+}
+:root[data-theme="light"] .gpt-assistant-text a {
+  color: #174ea6;
+}
+:root[data-theme="light"] .gpt-assistant-text code {
+  background: #e8eaf0;
+  color: #202633;
+}
+:root[data-theme="light"] .gpt-assistant-text pre {
+  background: #17191f;
+  border-color: #343944;
+}
+:root[data-theme="light"] .gpt-assistant-text pre code {
+  background: transparent;
+  color: #f1f3f7;
+}
+:root[data-theme="light"] .gpt-assistant-text th,
+:root[data-theme="light"] .gpt-assistant-text td {
+  border-color: #d5d9e0;
+}
+:root[data-theme="light"] .gpt-assistant-text th {
+  background: #e9ebef;
+}
+:root[data-theme="light"] .gpt-assistant-text hr {
+  border-top-color: #d5d9e0;
+}
+:root[data-theme="light"] .gpt-assistant-text input[type="checkbox"] {
+  accent-color: #252832;
+}
