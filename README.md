@@ -16,6 +16,10 @@ This repository contains a working Phase 1 chat foundation plus extensible platf
 - Webots integration status boundary, specialist agent registry and approval-gated planning.
 - Android/device event ingestion, optional shared token, audit log and CI.
 
+## Phase 2 Voice Intelligence
+
+The chat composer includes microphone recording with local faster-whisper transcription, browser-based “Hey AURA” wake phrase detection, and local pyttsx3 speech playback. See [Phase 2 voice setup and limitations](docs/PHASE_2_VOICE_INTELLIGENCE.md). Voice packages are optional and must be installed separately.
+
 ## Phase 1.5 React workspace and Memory Vault
 
 The reference AURA React/Vite interface is adapted under `frontend-react/`. Its API adapter uses this repository's FastAPI endpoints and SSE contract; it does not hardcode a LAN address. The Memory Vault supports persistent CRUD, search, category/source filters, automatic capture controls, retrieval into chat, and best-effort extraction. See [Memory Vault documentation](docs/MEMORY_VAULT.md) and [frontend setup](frontend-react/README.md).
