@@ -1,6 +1,5 @@
 import { useState } from "react";
 import {
-  BrainCircuit,
   MessageSquare,
   SquarePen,
   Trash2,
@@ -48,7 +47,7 @@ function Sidebar({
       <div className="gpt-sidebar-top">
         <div className="gpt-brand-lockup">
           <div className="gpt-brand-mark">
-            <BrainCircuit size={17} strokeWidth={2.2} />
+            <img src="/aura-mark.svg" alt="" width="22" height="22" />
           </div>
           <span className="gpt-brand-name">AURA</span>
           <span className="gpt-brand-tag font-mono">LOCAL</span>
