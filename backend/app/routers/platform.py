@@ -1,7 +1,7 @@
 import os
 import tempfile
 from pathlib import Path
-from fastapi import APIRouter, HTTPException, Header, UploadFile, File
+from fastapi import APIRouter, HTTPException, Header, UploadFile, File, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from backend.app.providers.manager import provider_manager
@@ -106,6 +106,65 @@ async def vision_inspect(file:UploadFile=File(...)):
         return result
     except (RuntimeError,ValueError) as exc: raise HTTPException(501,str(exc))
     finally: Path(path).unlink(missing_ok=True)
+
+@router.get("/voice/wake-word")
+async def wake_word_config():
+    model = os.getenv("AURA_WAKE_WORD_MODEL", "hey_jarvis").strip().lower()
+    return {
+        "model": model,
+        "phrase": "Hey Jarvis" if model == "hey_jarvis" else model.replace("_", " ").title(),
+        "engine": "openWakeWord",
+        "offline": True,
+    }
+
+
+@router.websocket("/voice/wake")
+async def voice_wake_listener(websocket: WebSocket):
+    await websocket.accept()
+    model_name = os.getenv("AURA_WAKE_WORD_MODEL", "hey_jarvis").strip()
+    threshold = float(os.getenv("AURA_WAKE_WORD_THRESHOLD", "0.55"))
+    try:
+        import numpy as np
+        from openwakeword.model import Model
+    except ImportError:
+        await websocket.send_json({
+            "event": "error",
+            "message": "Offline wake-word support is not installed. Run: pip install -r requirements.txt",
+        })
+        await websocket.close(code=1011)
+        return
+
+    try:
+        detector = Model(wakeword_models=[model_name], inference_framework="onnx")
+        await websocket.send_json({"event": "ready", "model": model_name})
+        while True:
+            frame = await websocket.receive_bytes()
+            if not frame:
+                continue
+            audio = np.frombuffer(frame, dtype=np.int16)
+            if audio.size != 1280:
+                continue
+            predictions = detector.predict(audio)
+            score = float(predictions.get(model_name, 0.0))
+            if score >= threshold:
+                await websocket.send_json({
+                    "event": "wake_detected",
+                    "phrase": "Hey Jarvis" if model_name == "hey_jarvis" else model_name,
+                    "score": round(score, 3),
+                })
+                break
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        try:
+            await websocket.send_json({
+                "event": "error",
+                "message": f"Wake-word detector failed: {type(exc).__name__}: {exc}",
+            })
+            await websocket.close(code=1011)
+        except Exception:
+            pass
+
 
 @router.post("/voice/transcribe")
 async def voice_transcribe(file:UploadFile=File(...)):
