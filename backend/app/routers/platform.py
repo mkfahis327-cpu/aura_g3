@@ -154,7 +154,11 @@ async def voice_wake_listener(websocket: WebSocket):
             audio = np.frombuffer(frame, dtype=np.int16)
             if audio.size != 1280:
                 continue
-            predictions = detector.predict(audio, patience={model_name: 2})
+            predictions = detector.predict(
+                audio,
+                threshold={model_name: threshold},
+                patience={model_name: 2},
+            )
             score = float(predictions.get(model_name, 0.0))
             if score >= threshold:
                 await websocket.send_json({
