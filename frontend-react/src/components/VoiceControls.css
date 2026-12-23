@@ -1,0 +1,38 @@
+.aura-voice-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.aura-voice-btn {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border-color, #383b46);
+  border-radius: 50%;
+  color: var(--text-primary, #e8eaf0);
+  background: var(--surface-secondary, #242731);
+  cursor: pointer;
+  transition: background .16s ease, border-color .16s ease, transform .16s ease;
+}
+.aura-voice-btn:hover:not(:disabled) { background: var(--surface-hover, #343846); border-color: #777f98; }
+.aura-voice-btn:active:not(:disabled) { transform: scale(.95); }
+.aura-voice-btn.is-active { color: #fff; background: #5b50d6; border-color: #8178ff; }
+.aura-voice-btn:disabled { opacity: .4; cursor: not-allowed; }
+.aura-voice-status {
+  max-width: 190px;
+  overflow: hidden;
+  color: var(--text-muted, #9298a8);
+  font-size: 10px;
+  line-height: 1.25;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 560px) {
+  .aura-voice-controls { gap: 2px; }
+  .aura-voice-btn { width: 34px; height: 34px; }
+  .aura-voice-status { display: none; }
+}
