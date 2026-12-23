@@ -126,6 +126,7 @@ async def voice_wake_listener(websocket: WebSocket):
     try:
         import numpy as np
         from openwakeword.model import Model
+        from openwakeword.utils import download_models
     except ImportError:
         await websocket.send_json({
             "event": "error",
@@ -135,6 +136,7 @@ async def voice_wake_listener(websocket: WebSocket):
         return
 
     try:
+        download_models([f"{model_name}_v0.1"])
         detector = Model(wakeword_models=[model_name], inference_framework="onnx")
         await websocket.send_json({"event": "ready", "model": model_name})
         while True:
