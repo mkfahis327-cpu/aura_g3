@@ -118,26 +118,34 @@ async def wake_word_config():
     }
 
 
+_wake_detectors = {}
+_wake_detector_lock = __import__("threading").Lock()
+
+
+def _load_wake_detector(model_name: str):
+    # Cache the model: downloading and initializing it on every connection is slow.
+    with _wake_detector_lock:
+        if model_name not in _wake_detectors:
+            from openwakeword.model import Model
+            from openwakeword.utils import download_models
+            download_models([f"{model_name}_v0.1"])
+            _wake_detectors[model_name] = Model(
+                wakeword_models=[model_name],
+                inference_framework="onnx",
+            )
+        return _wake_detectors[model_name]
+
+
 @router.websocket("/voice/wake")
 async def voice_wake_listener(websocket: WebSocket):
     await websocket.accept()
-    model_name = os.getenv("AURA_WAKE_WORD_MODEL", "hey_jarvis").strip()
-    threshold = float(os.getenv("AURA_WAKE_WORD_THRESHOLD", "0.55"))
+    model_name = os.getenv("AURA_WAKE_WORD_MODEL", "hey_jarvis").strip().lower()
+    threshold = float(os.getenv("AURA_WAKE_WORD_THRESHOLD", "0.45"))
     try:
+        import asyncio
         import numpy as np
-        from openwakeword.model import Model
-        from openwakeword.utils import download_models
-    except ImportError:
-        await websocket.send_json({
-            "event": "error",
-            "message": "Offline wake-word support is not installed. Run: pip install -r requirements.txt",
-        })
-        await websocket.close(code=1011)
-        return
-
-    try:
-        download_models([f"{model_name}_v0.1"])
-        detector = Model(wakeword_models=[model_name], inference_framework="onnx")
+        await websocket.send_json({"event": "loading", "message": "Preparing offline Hey Jarvis model…"})
+        detector = await asyncio.to_thread(_load_wake_detector, model_name)
         await websocket.send_json({"event": "ready", "model": model_name})
         while True:
             frame = await websocket.receive_bytes()
@@ -146,7 +154,7 @@ async def voice_wake_listener(websocket: WebSocket):
             audio = np.frombuffer(frame, dtype=np.int16)
             if audio.size != 1280:
                 continue
-            predictions = detector.predict(audio)
+            predictions = detector.predict(audio, patience={model_name: 2})
             score = float(predictions.get(model_name, 0.0))
             if score >= threshold:
                 await websocket.send_json({
