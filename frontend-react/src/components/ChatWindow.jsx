@@ -308,7 +308,7 @@ function ChatWindow({
             onTranscript={(transcript) => {
               setInput((previous) => {
                 const existing = previous.trim();
-                return existing ? `${existing}\\n${transcript}` : transcript;
+                return existing ? `${existing}\n${transcript}` : transcript;
               });
               textareaRef.current?.focus();
             }}
