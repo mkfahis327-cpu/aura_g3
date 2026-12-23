@@ -10,15 +10,18 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
   const wakeRef = useRef(null);
+  const wakeEnabledRef = useRef(false);
+  const wakeRestartRef = useRef(null);
   const [recording, setRecording] = useState(false);
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [status, setStatus] = useState("");
-  const [supported, setSupported] = useState(true);
 
   useEffect(() => () => {
+    wakeEnabledRef.current = false;
+    if (wakeRestartRef.current) clearTimeout(wakeRestartRef.current);
     recorderRef.current?.stream?.getTracks().forEach(track => track.stop());
-    wakeRef.current?.stop();
+    try { wakeRef.current?.stop(); } catch { /* Recognition may already be stopped. */ }
   }, []);
 
   async function toggleRecording() {
@@ -32,7 +35,9 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       return;
     }
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
       const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(type => MediaRecorder.isTypeSupported(type));
       const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       recorderRef.current = recorder;
@@ -42,7 +47,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         stream.getTracks().forEach(track => track.stop());
         const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
         if (!blob.size) return;
-        setStatus("Transcribing with AURA...");
+        setStatus("Transcribing with AURA…");
         const form = new FormData();
         const extension = recorder.mimeType.includes("ogg") ? "ogg" : "webm";
         form.append("file", blob, `aura-recording.${extension}`);
@@ -51,7 +56,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
           const data = await response.json();
           if (!response.ok) throw new Error(data.detail || "Transcription failed");
           if (data.text?.trim()) onTranscript(data.text.trim());
-          setStatus(data.text?.trim() ? "Transcription ready" : "No speech detected");
+          setStatus(data.text?.trim() ? "Transcription added to message" : "No speech detected");
         } catch (error) {
           setStatus(error.message);
         }
@@ -64,47 +69,71 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     }
   }
 
+  function stopWakeWord() {
+    wakeEnabledRef.current = false;
+    if (wakeRestartRef.current) clearTimeout(wakeRestartRef.current);
+    wakeRestartRef.current = null;
+    try { wakeRef.current?.stop(); } catch { /* Recognition may already be stopped. */ }
+    wakeRef.current = null;
+    setWakeEnabled(false);
+  }
+
   function toggleWakeWord() {
-    if (wakeEnabled) {
-      wakeRef.current?.stop();
-      wakeRef.current = null;
-      setWakeEnabled(false);
+    if (wakeEnabledRef.current) {
+      stopWakeWord();
       setStatus("Wake word disabled");
       return;
     }
     if (!SpeechRecognition) {
-      setSupported(false);
-      setStatus("Wake-word listening requires Chrome or Edge speech recognition.");
+      setStatus("Wake-word listening is unavailable. Use Chrome or Edge and allow microphone access.");
       return;
     }
+
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = false;
-    recognition.lang = navigator.language || "en-US";
-    recognition.onresult = event => {
-      const result = event.results[event.results.length - 1];
-      const spoken = result?.[0]?.transcript?.trim() || "";
-      const normalized = spoken.toLowerCase();
-      const wakeAt = normalized.indexOf("hey aura");
-      if (wakeAt >= 0) {
-        const command = spoken.slice(wakeAt + 8).trim();
-        setStatus("AURA wake word detected");
-        if (command) onTranscript(command);
-        else setStatus("AURA is listening. Use the microphone button to record your command.");
-      }
-    };
-    recognition.onerror = event => setStatus(`Wake-word listener: ${event.error}`);
-    recognition.onend = () => {
-      if (wakeRef.current === recognition) {
-        try { recognition.start(); } catch { /* Browser may still be restarting. */ }
-      }
-    };
+    recognition.maxAlternatives = 3;
+    recognition.lang = "en-US";
     wakeRef.current = recognition;
+    wakeEnabledRef.current = true;
+
+    recognition.onresult = event => {
+      for (let i = event.resultIndex; i < event.results.length; i += 1) {
+        const result = event.results[i];
+        if (!result.isFinal) continue;
+        const spoken = Array.from(result).map(item => item.transcript || "").join(" ").trim();
+        const normalized = spoken.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
+        const match = normalized.match(/\bhey\s+aura\b/);
+        if (!match) continue;
+
+        const command = normalized.slice(match.index + match[0].length).trim();
+        setStatus("Hey AURA detected");
+        if (command) onTranscript(command);
+        else setStatus("AURA activated. Speak your command after the wake word.");
+      }
+    };
+
+    recognition.onerror = event => {
+      setStatus(`Wake-word listener: ${event.error}`);
+      if (["not-allowed", "service-not-allowed", "audio-capture"].includes(event.error)) {
+        stopWakeWord();
+      }
+    };
+    recognition.onend = () => {
+      if (wakeEnabledRef.current && wakeRef.current === recognition) {
+        wakeRestartRef.current = setTimeout(() => {
+          if (!wakeEnabledRef.current || wakeRef.current !== recognition) return;
+          try { recognition.start(); } catch { /* Browser may still be restarting. */ }
+        }, 500);
+      }
+    };
+
     try {
       recognition.start();
       setWakeEnabled(true);
-      setStatus('Listening for “Hey AURA”…');
+      setStatus('Listening for “Hey AURA”… keep this tab open.');
     } catch (error) {
+      stopWakeWord();
       setStatus(error.message);
     }
   }
@@ -154,7 +183,6 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         {speaking ? <VolumeX size={17} /> : <Volume2 size={17} />}
       </button>
       {status && <span className="aura-voice-status" role="status">{status}</span>}
-      {!supported && <span className="aura-voice-status">Wake-word support unavailable</span>}
     </div>
   );
 }
