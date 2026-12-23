@@ -106,7 +106,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     const resources = wakeAudioRef.current;
     wakeAudioRef.current = null;
     if (resources) {
-      try { resources.processor.disconnect(); } catch {}
+      try { resources.worklet.disconnect(); } catch {}
       try { resources.source.disconnect(); } catch {}
       try { resources.mute.disconnect(); } catch {}
       resources.stream.getTracks().forEach(track => track.stop());
