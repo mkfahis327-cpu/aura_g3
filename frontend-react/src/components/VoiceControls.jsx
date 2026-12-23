@@ -36,6 +36,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   const wakeAudioRef = useRef(null);
   const wakeSocketRef = useRef(null);
   const wakeBufferRef = useRef(new Float32Array(0));
+  const wakeReadyRef = useRef(false);
   const [recording, setRecording] = useState(false);
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -118,6 +119,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
 
   function stopWakeWord() {
     wakeEnabledRef.current = false;
+    wakeReadyRef.current = false;
     releaseWakeAudio();
     wakeBufferRef.current = new Float32Array(0);
     setWakeEnabled(false);
@@ -154,15 +156,19 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       wakeAudioRef.current = { stream, context, source, processor, mute };
       wakeSocketRef.current = socket;
       wakeEnabledRef.current = true;
+      wakeReadyRef.current = false;
       wakeBufferRef.current = new Float32Array(0);
       setWakeEnabled(true);
-      setStatus("Connecting to offline Hey Jarvis detector…");
+      setStatus("Loading offline Hey Jarvis model…");
 
-      socket.onopen = () => setStatus("Listening offline for “Hey Jarvis”…");
+      socket.onopen = () => setStatus("Connected. Preparing wake-word model…");
       socket.onmessage = event => {
         let data;
         try { data = JSON.parse(event.data); } catch { return; }
-        if (data.event === "ready") {
+        if (data.event === "loading") {
+          setStatus(data.message || "Loading offline wake-word model…");
+        } else if (data.event === "ready") {
+          wakeReadyRef.current = true;
           setStatus("Listening offline for “Hey Jarvis”…");
         } else if (data.event === "wake_detected") {
           setStatus("Hey Jarvis detected. Speak your command…");
@@ -182,7 +188,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       };
 
       processor.onaudioprocess = audioEvent => {
-        if (!wakeEnabledRef.current || socket.readyState !== WebSocket.OPEN) return;
+        if (!wakeEnabledRef.current || !wakeReadyRef.current || socket.readyState !== WebSocket.OPEN) return;
         const mono = audioEvent.inputBuffer.getChannelData(0);
         const downsampled = downsampleTo16k(mono, context.sampleRate);
         const previous = wakeBufferRef.current;
