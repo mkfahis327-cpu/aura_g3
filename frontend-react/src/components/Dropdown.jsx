@@ -20,7 +20,8 @@ export default function Dropdown({ value, options = [], onChange, ariaLabel, cla
     const trigger = triggerRef.current;
     if (!trigger) return;
     const rect = trigger.getBoundingClientRect();
-    const minimumWidth = className.includes("gpt-local-model-dropdown") ? 190 : alignRight ? 130 : 155;\n    const menuWidth = Math.max(rect.width, minimumWidth);
+    const minimumWidth = className.includes("gpt-local-model-dropdown") ? 190 : alignRight ? 130 : 155;
+    const menuWidth = Math.max(rect.width, minimumWidth);
     const left = alignRight
       ? Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.right - menuWidth))
       : Math.max(12, Math.min(window.innerWidth - menuWidth - 12, rect.left));
