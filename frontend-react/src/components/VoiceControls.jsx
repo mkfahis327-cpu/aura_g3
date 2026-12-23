@@ -139,6 +139,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
       const context = new AudioContext();
+      await context.resume();
       const source = context.createMediaStreamSource(stream);
       const processor = context.createScriptProcessor(4096, 1, 1);
       const mute = context.createGain();
