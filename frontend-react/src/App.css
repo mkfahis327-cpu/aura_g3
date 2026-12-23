@@ -1433,3 +1433,75 @@ input[type="range"]::-webkit-slider-thumb {
   .aura-theme-control { padding: 5px 6px; }
   .aura-theme-control select { max-width: 62px; }
 }
+
+
+/* Consistent native dropdown colors and focus states in both themes. */
+:root[data-theme="dark"] .gpt-model-pill,
+:root:not([data-theme="light"]) .gpt-model-pill {
+  background: #09090b;
+  border-color: #27272a;
+}
+:root[data-theme="dark"] .gpt-model-select-wrap select,
+:root:not([data-theme="light"]) .gpt-model-select-wrap select,
+:root[data-theme="dark"] .aura-theme-control select,
+:root:not([data-theme="light"]) .aura-theme-control select {
+  color-scheme: dark;
+  color: #e4e4e7;
+}
+:root[data-theme="dark"] .gpt-model-select-wrap select option,
+:root:not([data-theme="light"]) .gpt-model-select-wrap select option,
+:root[data-theme="dark"] .aura-theme-control select option,
+:root:not([data-theme="light"]) .aura-theme-control select option {
+  background-color: #18181b;
+  color: #f4f4f5;
+}
+:root[data-theme="light"] .gpt-model-pill {
+  background: #ffffff;
+  border-color: #d5d9e0;
+  box-shadow: 0 1px 2px rgba(20, 25, 35, .04);
+}
+:root[data-theme="light"] .gpt-model-brand {
+  color: #111318;
+}
+:root[data-theme="light"] .gpt-model-sep,
+:root[data-theme="light"] .gpt-model-chevron {
+  color: #626875;
+}
+:root[data-theme="light"] .gpt-model-select-wrap select,
+:root[data-theme="light"] .gpt-model-select-wrap input,
+:root[data-theme="light"] .aura-theme-control select {
+  color-scheme: light;
+  color: #252832;
+}
+:root[data-theme="light"] .gpt-model-select-wrap select option,
+:root[data-theme="light"] .aura-theme-control select option {
+  background-color: #ffffff;
+  color: #17191f;
+}
+.gpt-model-select-wrap select,
+.aura-theme-control select {
+  min-height: 28px;
+}
+.gpt-model-select-wrap select:focus-visible,
+.aura-theme-control select:focus-visible {
+  outline: 2px solid #8b9cf6;
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+.gpt-model-select-wrap input {
+  min-width: 115px;
+  max-width: 190px;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+}
+:root[data-theme="light"] .gpt-model-select-wrap input::placeholder {
+  color: #737b88;
+}
+:root[data-theme="light"] .bw-model-error {
+  background: #fff1f0;
+  border-color: #e8aaa5;
+  color: #8a211b;
+}
