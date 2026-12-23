@@ -146,6 +146,10 @@ async def voice_wake_listener(websocket: WebSocket):
         import numpy as np
         await websocket.send_json({"event": "loading", "message": "Preparing offline Hey Jarvis model…"})
         detector = await asyncio.to_thread(_load_wake_detector, model_name)
+        # The detector is cached between WebSocket sessions. Clear its rolling
+        # audio-feature and prediction buffers so a previous "Hey Jarvis"
+        # cannot trigger immediately after re-enabling or refreshing the UI.
+        await asyncio.to_thread(detector.reset)
         await websocket.send_json({"event": "ready", "model": model_name})
         frame_count = 0
         while True:
