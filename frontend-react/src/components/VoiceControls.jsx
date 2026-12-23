@@ -46,7 +46,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     wakeEnabledRef.current = false;
     const resources = wakeAudioRef.current;
     if (resources) {
-      try { resources.processor.disconnect(); } catch {}
+      try { resources.worklet.disconnect(); } catch {}
       try { resources.source.disconnect(); } catch {}
       try { resources.mute.disconnect(); } catch {}
       resources.stream.getTracks().forEach(track => track.stop());
@@ -143,17 +143,24 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       const context = new AudioContext();
       await context.resume();
       const source = context.createMediaStreamSource(stream);
-      const processor = context.createScriptProcessor(4096, 1, 1);
+      await context.audioWorklet.addModule("/aura-mic-processor.js");
+      const worklet = new AudioWorkletNode(context, "aura-mic-processor", {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        channelCount: 1,
+        channelCountMode: "explicit",
+        outputChannelCount: [1],
+      });
       const mute = context.createGain();
       mute.gain.value = 0;
-      source.connect(processor);
-      processor.connect(mute);
+      source.connect(worklet);
+      worklet.connect(mute);
       mute.connect(context.destination);
 
       const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
       const socket = new WebSocket(`${protocol}//${window.location.host}/api/voice/wake`);
       socket.binaryType = "arraybuffer";
-      wakeAudioRef.current = { stream, context, source, processor, mute };
+      wakeAudioRef.current = { stream, context, source, worklet, mute };
       wakeSocketRef.current = socket;
       wakeEnabledRef.current = true;
       wakeReadyRef.current = false;
@@ -187,9 +194,9 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         }
       };
 
-      processor.onaudioprocess = audioEvent => {
+      worklet.port.onmessage = audioEvent => {
         if (!wakeEnabledRef.current || !wakeReadyRef.current || socket.readyState !== WebSocket.OPEN) return;
-        const mono = audioEvent.inputBuffer.getChannelData(0);
+        const mono = audioEvent.data;
         const downsampled = downsampleTo16k(mono, context.sampleRate);
         const previous = wakeBufferRef.current;
         const combined = new Float32Array(previous.length + downsampled.length);
