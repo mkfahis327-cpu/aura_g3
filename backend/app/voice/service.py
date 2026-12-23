@@ -1,20 +1,48 @@
+import os
+from functools import lru_cache
+
+
 class VoiceService:
-    """Optional local voice adapters. Heavy audio dependencies are installed separately."""
-    def transcribe(self, audio_path: str) -> str:
+    """Optional local speech adapters with lazy, cached model initialization."""
+
+    @staticmethod
+    @lru_cache(maxsize=2)
+    def _whisper_model(model_size: str):
         try:
             from faster_whisper import WhisperModel
         except ImportError as exc:
-            raise RuntimeError("Speech recognition is optional. Install faster-whisper to enable local STT.") from exc
-        model = WhisperModel("base", device="cpu", compute_type="int8")
-        segments, _ = model.transcribe(audio_path)
+            raise RuntimeError(
+                "Local speech recognition is not installed. Run: pip install faster-whisper"
+            ) from exc
+        device = os.getenv("AURA_WHISPER_DEVICE", "cpu")
+        compute_type = os.getenv("AURA_WHISPER_COMPUTE_TYPE", "int8")
+        return WhisperModel(model_size, device=device, compute_type=compute_type)
+
+    def transcribe(self, audio_path: str) -> str:
+        model_size = os.getenv("AURA_WHISPER_MODEL", "base")
+        model = self._whisper_model(model_size)
+        segments, _ = model.transcribe(
+            audio_path,
+            beam_size=1,
+            vad_filter=True,
+        )
         return " ".join(segment.text.strip() for segment in segments).strip()
+
     def speak_to_file(self, text: str, output_path: str) -> str:
         try:
             import pyttsx3
         except ImportError as exc:
-            raise RuntimeError("Local TTS is optional. Install pyttsx3 to enable speech output.") from exc
-        engine=pyttsx3.init()
+            raise RuntimeError(
+                "Local text-to-speech is not installed. Run: pip install pyttsx3"
+            ) from exc
+        engine = pyttsx3.init()
+        engine.setProperty("rate", int(os.getenv("AURA_TTS_RATE", "175")))
         engine.save_to_file(text, output_path)
         engine.runAndWait()
+        engine.stop()
+        if not os.path.exists(output_path) or os.path.getsize(output_path) == 0:
+            raise RuntimeError("The local speech engine did not create an audio file.")
         return output_path
+
+
 voice_service = VoiceService()
