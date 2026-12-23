@@ -19,12 +19,18 @@ class VoiceService:
         return WhisperModel(model_size, device=device, compute_type=compute_type)
 
     def transcribe(self, audio_path: str) -> str:
-        model_size = os.getenv("AURA_WHISPER_MODEL", "base")
+        # "small" is a useful accuracy/speed balance for CPU-only systems.
+        model_size = os.getenv("AURA_WHISPER_MODEL", "small")
+        language = os.getenv("AURA_WHISPER_LANGUAGE") or None
         model = self._whisper_model(model_size)
         segments, _ = model.transcribe(
             audio_path,
-            beam_size=1,
+            language=language,
+            beam_size=5,
+            best_of=5,
             vad_filter=True,
+            condition_on_previous_text=False,
+            temperature=0,
         )
         return " ".join(segment.text.strip() for segment in segments).strip()
 
