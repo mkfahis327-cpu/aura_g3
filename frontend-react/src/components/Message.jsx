@@ -4,6 +4,34 @@ import remarkGfm from "remark-gfm";
 import { Sparkles, Copy, Check } from "lucide-react";
 import "./Message.css";
 
+function CodeBlock({ children, ...props }) {
+  const [copied, setCopied] = useState(false);
+  const codeText = typeof children?.props?.children === "string"
+    ? children.props.children.replace(/\\n$/, "")
+    : "";
+
+  async function copyCode() {
+    try {
+      await navigator.clipboard.writeText(codeText);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setCopied(false);
+    }
+  }
+
+  return (
+    <div className="gpt-code-block">
+      <button type="button" className="gpt-code-copy" onClick={copyCode}
+        title="Copy code" aria-label="Copy code">
+        {copied ? <Check size={13} /> : <Copy size={13} />}
+        <span>{copied ? "Copied" : "Copy"}</span>
+      </button>
+      <pre {...props}>{children}</pre>
+    </div>
+  );
+}
+
 function Message({ message }) {
   const [copied, setCopied] = useState(false);
   const isUser = message.role === "user";
@@ -26,7 +54,7 @@ function Message({ message }) {
         a: ({ node, ...props }) => (
           <a {...props} target="_blank" rel="noopener noreferrer" />
         ),
-        img: () => null,
+        img: () => null,\n        pre: ({ children, ...props }) => <CodeBlock {...props}>{children}</CodeBlock>,
       }}
     >
       {message.content || ""}
