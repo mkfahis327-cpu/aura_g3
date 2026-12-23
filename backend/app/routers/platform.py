@@ -147,6 +147,7 @@ async def voice_wake_listener(websocket: WebSocket):
         await websocket.send_json({"event": "loading", "message": "Preparing offline Hey Jarvis model…"})
         detector = await asyncio.to_thread(_load_wake_detector, model_name)
         await websocket.send_json({"event": "ready", "model": model_name})
+        frame_count = 0
         while True:
             frame = await websocket.receive_bytes()
             if not frame:
@@ -160,6 +161,16 @@ async def voice_wake_listener(websocket: WebSocket):
                 patience={model_name: 2},
             )
             score = float(predictions.get(model_name, 0.0))
+            frame_count += 1
+            if frame_count % 25 == 0:
+                rms = float(np.sqrt(np.mean(audio.astype(np.float32) ** 2)))
+                peak = int(np.max(np.abs(audio.astype(np.int32))))
+                await websocket.send_json({
+                    "event": "audio_level",
+                    "rms": round(rms / 32768.0, 4),
+                    "peak": round(peak / 32768.0, 4),
+                    "score": round(score, 4),
+                })
             if score >= threshold:
                 await websocket.send_json({
                     "event": "wake_detected",
