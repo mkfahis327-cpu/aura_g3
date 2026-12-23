@@ -1295,3 +1295,141 @@ input[type="range"]::-webkit-slider-thumb {
     padding: 8px 12px 12px;
   }
 }
+
+
+/* Light appearance overrides for the existing monochrome workspace. */
+:root[data-theme="light"] .gpt-shell,
+:root[data-theme="light"] .gpt-main,
+:root[data-theme="light"] .gpt-subview-scroll,
+:root[data-theme="light"] .bw-loading-screen {
+  background: var(--aura-page);
+  color: var(--aura-text);
+}
+:root[data-theme="light"] .gpt-sidebar,
+:root[data-theme="light"] .bw-card,
+:root[data-theme="light"] .gpt-model-pill,
+:root[data-theme="light"] .gpt-top-tabs,
+:root[data-theme="light"] .gpt-core-status {
+  background: var(--aura-sidebar);
+  border-color: var(--aura-border);
+}
+:root[data-theme="light"] .gpt-topbar {
+  background: rgba(255,255,255,.94);
+  border-color: var(--aura-border);
+}
+:root[data-theme="light"] .gpt-brand-name,
+:root[data-theme="light"] .gpt-core-info strong,
+:root[data-theme="light"] .gpt-model-brand,
+:root[data-theme="light"] .bw-stat-card strong,
+:root[data-theme="light"] .bw-panel-head,
+:root[data-theme="light"] .bw-memory-key,
+:root[data-theme="light"] .bw-model-card-top strong {
+  color: var(--aura-text-strong);
+}
+:root[data-theme="light"] .gpt-icon-btn,
+:root[data-theme="light"] .gpt-chat-item,
+:root[data-theme="light"] .gpt-nav-link,
+:root[data-theme="light"] .gpt-model-select-wrap select,
+:root[data-theme="light"] .bw-field label,
+:root[data-theme="light"] .bw-ghost-btn,
+:root[data-theme="light"] .bw-memory-body,
+:root[data-theme="light"] .bw-model-card {
+  color: var(--aura-text);
+}
+:root[data-theme="light"] .gpt-search-wrap,
+:root[data-theme="light"] .gpt-composer-pill,
+:root[data-theme="light"] .bw-field input[type="text"],
+:root[data-theme="light"] .bw-field textarea,
+:root[data-theme="light"] .bw-seg-group,
+:root[data-theme="light"] .bw-search-inline,
+:root[data-theme="light"] .bw-memory-item,
+:root[data-theme="light"] .bw-model-card,
+:root[data-theme="light"] .bw-lab-stage {
+  background: var(--aura-surface-raised);
+  border-color: var(--aura-border);
+  color: var(--aura-text);
+}
+:root[data-theme="light"] .gpt-search-wrap input,
+:root[data-theme="light"] .gpt-composer-pill textarea,
+:root[data-theme="light"] .bw-search-inline input {
+  color: var(--aura-text-strong);
+}
+:root[data-theme="light"] .gpt-chat-item:hover,
+:root[data-theme="light"] .gpt-chat-item.is-selected,
+:root[data-theme="light"] .gpt-nav-link:hover,
+:root[data-theme="light"] .gpt-core-orb {
+  background: #eceef2;
+  color: #17191f;
+  border-color: var(--aura-border);
+}
+:root[data-theme="light"] .gpt-nav-link.is-active,
+:root[data-theme="light"] .gpt-new-chat-btn,
+:root[data-theme="light"] .gpt-send-circle,
+:root[data-theme="light"] .bw-primary-btn,
+:root[data-theme="light"] .bw-mini-btn,
+:root[data-theme="light"] .bw-seg-btn.is-active {
+  background: #17191f;
+  color: #ffffff;
+  border-color: #17191f;
+}
+:root[data-theme="light"] .gpt-new-chat-btn:hover,
+:root[data-theme="light"] .gpt-send-circle:hover:not(:disabled),
+:root[data-theme="light"] .bw-primary-btn:hover:not(:disabled) {
+  background: #343944;
+}
+:root[data-theme="light"] .gpt-sidebar-footer,
+:root[data-theme="light"] .bw-panel-head {
+  border-color: var(--aura-border);
+}
+:root[data-theme="light"] .gpt-model-select-wrap select option {
+  background: #ffffff;
+  color: #17191f;
+}
+:root[data-theme="light"] .gpt-composer-dock {
+  background: linear-gradient(to top, var(--aura-page) 75%, rgba(245,246,248,0));
+}
+:root[data-theme="light"] .bw-model-card.is-active {
+  background: #ffffff;
+  border-color: #858b97;
+  box-shadow: 0 0 20px -8px rgba(30,35,45,.18);
+}
+:root[data-theme="light"] .bw-pill,
+:root[data-theme="light"] .bw-ghost-btn {
+  background: #f5f6f8;
+  color: #343944;
+  border-color: var(--aura-border-strong);
+}
+:root[data-theme="light"] .bw-alert-error {
+  background: #fff1f0;
+  color: #8a211b;
+  border-color: #e8aaa5;
+}
+:root[data-theme="light"] .aura-theme-control {
+  color: var(--aura-text);
+  background: var(--aura-surface-raised);
+  border-color: var(--aura-border);
+}
+
+.aura-theme-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border: 1px solid #27272a;
+  border-radius: 9px;
+  background: #09090b;
+  color: #d4d4d8;
+}
+.aura-theme-control select {
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.aura-theme-control option { background: #ffffff; color: #17191f; }
+@media (max-width: 640px) {
+  .aura-theme-control { padding: 5px 6px; }
+  .aura-theme-control select { max-width: 62px; }
+}
