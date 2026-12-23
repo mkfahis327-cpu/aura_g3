@@ -7,7 +7,7 @@ import "./Message.css";
 function CodeBlock({ children, ...props }) {
   const [copied, setCopied] = useState(false);
   const codeText = typeof children?.props?.children === "string"
-    ? children.props.children.replace(/\\n$/, "")
+    ? children.props.children.replace(/\n$/, "")
     : "";
 
   async function copyCode() {
