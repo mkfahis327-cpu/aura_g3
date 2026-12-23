@@ -2,16 +2,40 @@ import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX, Radio, Square } from "lucide-react";
 import "./VoiceControls.css";
 
-const SpeechRecognition = typeof window !== "undefined"
-  ? (window.SpeechRecognition || window.webkitSpeechRecognition)
-  : null;
+const TARGET_SAMPLE_RATE = 16000;
+const FRAME_SAMPLES = 1280;
+
+function downsampleTo16k(buffer, inputRate) {
+  if (inputRate === TARGET_SAMPLE_RATE) return buffer;
+  const ratio = inputRate / TARGET_SAMPLE_RATE;
+  const outputLength = Math.floor(buffer.length / ratio);
+  const output = new Float32Array(outputLength);
+  for (let i = 0; i < outputLength; i += 1) {
+    const start = Math.floor(i * ratio);
+    const end = Math.min(Math.floor((i + 1) * ratio), buffer.length);
+    let total = 0;
+    for (let j = start; j < end; j += 1) total += buffer[j];
+    output[i] = total / Math.max(1, end - start);
+  }
+  return output;
+}
+
+function toPcm16(samples) {
+  const pcm = new Int16Array(samples.length);
+  for (let i = 0; i < samples.length; i += 1) {
+    const value = Math.max(-1, Math.min(1, samples[i]));
+    pcm[i] = value < 0 ? value * 32768 : value * 32767;
+  }
+  return pcm;
+}
 
 export default function VoiceControls({ onTranscript, latestAssistantText = "", disabled = false }) {
   const recorderRef = useRef(null);
   const chunksRef = useRef([]);
-  const wakeRef = useRef(null);
   const wakeEnabledRef = useRef(false);
-  const wakeRestartRef = useRef(null);
+  const wakeAudioRef = useRef(null);
+  const wakeSocketRef = useRef(null);
+  const wakeBufferRef = useRef(new Float32Array(0));
   const [recording, setRecording] = useState(false);
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -19,9 +43,17 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
 
   useEffect(() => () => {
     wakeEnabledRef.current = false;
-    if (wakeRestartRef.current) clearTimeout(wakeRestartRef.current);
+    const resources = wakeAudioRef.current;
+    if (resources) {
+      try { resources.processor.disconnect(); } catch {}
+      try { resources.source.disconnect(); } catch {}
+      try { resources.mute.disconnect(); } catch {}
+      resources.stream.getTracks().forEach(track => track.stop());
+      resources.context.close().catch(() => {});
+    }
+    const socket = wakeSocketRef.current;
+    if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
     recorderRef.current?.stream?.getTracks().forEach(track => track.stop());
-    try { wakeRef.current?.stop(); } catch { /* Recognition may already be stopped. */ }
   }, []);
 
   async function toggleRecording() {
@@ -69,72 +101,104 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     }
   }
 
+  function releaseWakeAudio() {
+    const resources = wakeAudioRef.current;
+    wakeAudioRef.current = null;
+    if (resources) {
+      try { resources.processor.disconnect(); } catch {}
+      try { resources.source.disconnect(); } catch {}
+      try { resources.mute.disconnect(); } catch {}
+      resources.stream.getTracks().forEach(track => track.stop());
+      resources.context.close().catch(() => {});
+    }
+    const socket = wakeSocketRef.current;
+    wakeSocketRef.current = null;
+    if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
+  }
+
   function stopWakeWord() {
     wakeEnabledRef.current = false;
-    if (wakeRestartRef.current) clearTimeout(wakeRestartRef.current);
-    wakeRestartRef.current = null;
-    try { wakeRef.current?.stop(); } catch { /* Recognition may already be stopped. */ }
-    wakeRef.current = null;
+    releaseWakeAudio();
+    wakeBufferRef.current = new Float32Array(0);
     setWakeEnabled(false);
   }
 
-  function toggleWakeWord() {
+  async function toggleWakeWord() {
     if (wakeEnabledRef.current) {
       stopWakeWord();
-      setStatus("Wake word disabled");
+      setStatus("Wake-word listening disabled");
       return;
     }
-    if (!SpeechRecognition) {
-      setStatus("Wake-word listening is unavailable. Use Chrome or Edge and allow microphone access.");
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.WebSocket) {
+      setStatus("Offline wake-word listening requires a supported browser with microphone access.");
       return;
     }
-
-    const recognition = new SpeechRecognition();
-    recognition.continuous = true;
-    recognition.interimResults = false;
-    recognition.maxAlternatives = 3;
-    recognition.lang = "en-US";
-    wakeRef.current = recognition;
-    wakeEnabledRef.current = true;
-
-    recognition.onresult = event => {
-      for (let i = event.resultIndex; i < event.results.length; i += 1) {
-        const result = event.results[i];
-        if (!result.isFinal) continue;
-        const spoken = Array.from(result).map(item => item.transcript || "").join(" ").trim();
-        const normalized = spoken.toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-        const match = normalized.match(/\bhey\s+aura\b/);
-        if (!match) continue;
-
-        const command = normalized.slice(match.index + match[0].length).trim();
-        setStatus("Hey AURA detected");
-        if (command) onTranscript(command);
-        else setStatus("AURA activated. Speak your command after the wake word.");
-      }
-    };
-
-    recognition.onerror = event => {
-      setStatus(`Wake-word listener: ${event.error}`);
-      if (["not-allowed", "service-not-allowed", "audio-capture"].includes(event.error)) {
-        stopWakeWord();
-      }
-    };
-    recognition.onend = () => {
-      if (wakeEnabledRef.current && wakeRef.current === recognition) {
-        wakeRestartRef.current = setTimeout(() => {
-          if (!wakeEnabledRef.current || wakeRef.current !== recognition) return;
-          try { recognition.start(); } catch { /* Browser may still be restarting. */ }
-        }, 500);
-      }
-    };
 
     try {
-      recognition.start();
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+      });
+      const context = new AudioContext();
+      const source = context.createMediaStreamSource(stream);
+      const processor = context.createScriptProcessor(4096, 1, 1);
+      const mute = context.createGain();
+      mute.gain.value = 0;
+      source.connect(processor);
+      processor.connect(mute);
+      mute.connect(context.destination);
+
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${protocol}//${window.location.host}/api/voice/wake`);
+      socket.binaryType = "arraybuffer";
+      wakeAudioRef.current = { stream, context, source, processor, mute };
+      wakeSocketRef.current = socket;
+      wakeEnabledRef.current = true;
+      wakeBufferRef.current = new Float32Array(0);
       setWakeEnabled(true);
-      setStatus('Listening for “Hey AURA”… keep this tab open.');
+      setStatus("Connecting to offline Hey Jarvis detector…");
+
+      socket.onopen = () => setStatus("Listening offline for “Hey Jarvis”…");
+      socket.onmessage = event => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; }
+        if (data.event === "ready") {
+          setStatus("Listening offline for “Hey Jarvis”…");
+        } else if (data.event === "wake_detected") {
+          setStatus("Hey Jarvis detected. Speak your command…");
+          stopWakeWord();
+          window.setTimeout(() => toggleRecording(), 350);
+        } else if (data.event === "error") {
+          setStatus(data.message || "Wake-word detector error");
+          stopWakeWord();
+        }
+      };
+      socket.onerror = () => setStatus("Cannot connect to the offline wake-word service.");
+      socket.onclose = () => {
+        if (wakeEnabledRef.current) {
+          setStatus("Wake-word connection closed.");
+          stopWakeWord();
+        }
+      };
+
+      processor.onaudioprocess = audioEvent => {
+        if (!wakeEnabledRef.current || socket.readyState !== WebSocket.OPEN) return;
+        const mono = audioEvent.inputBuffer.getChannelData(0);
+        const downsampled = downsampleTo16k(mono, context.sampleRate);
+        const previous = wakeBufferRef.current;
+        const combined = new Float32Array(previous.length + downsampled.length);
+        combined.set(previous);
+        combined.set(downsampled, previous.length);
+        let offset = 0;
+        while (combined.length - offset >= FRAME_SAMPLES && socket.readyState === WebSocket.OPEN) {
+          const pcm = toPcm16(combined.subarray(offset, offset + FRAME_SAMPLES));
+          socket.send(pcm.buffer);
+          offset += FRAME_SAMPLES;
+        }
+        wakeBufferRef.current = combined.slice(offset);
+      };
     } catch (error) {
       stopWakeWord();
-      setStatus(error.message);
+      setStatus(error.name === "NotAllowedError" ? "Microphone permission was denied." : error.message);
     }
   }
 
@@ -173,8 +237,8 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         {recording ? <Square size={16} /> : <Mic size={17} />}
       </button>
       <button type="button" className={wakeEnabled ? "aura-voice-btn is-active" : "aura-voice-btn"}
-        onClick={toggleWakeWord} aria-label={wakeEnabled ? "Disable Hey AURA wake word" : "Enable Hey AURA wake word"}
-        title={wakeEnabled ? "Disable Hey AURA" : "Enable Hey AURA"}>
+        onClick={toggleWakeWord} aria-label={wakeEnabled ? "Disable Hey Jarvis wake word" : "Enable Hey Jarvis wake word"}
+        title={wakeEnabled ? "Disable Hey Jarvis" : "Enable Hey Jarvis"}>
         {wakeEnabled ? <Radio size={17} /> : <MicOff size={17} />}
       </button>
       <button type="button" className="aura-voice-btn" onClick={speakLatest}
