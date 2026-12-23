@@ -98,3 +98,43 @@
 :root[data-theme="light"] .gpt-assistant-text input[type="checkbox"] {
   accent-color: #252832;
 }
+
+
+/* Per-code-block copy control */
+.gpt-code-block {
+  position: relative;
+  margin: 0.8em 0;
+}
+.gpt-code-block pre {
+  margin: 0;
+  padding: 42px 14px 14px;
+  min-width: 0;
+}
+.gpt-code-copy {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 9px;
+  border: 1px solid #45454d;
+  border-radius: 7px;
+  background: #25252b;
+  color: #f4f4f5;
+  font-size: 11px;
+  cursor: pointer;
+}
+.gpt-code-copy:hover {
+  background: #383840;
+  border-color: #71717a;
+}
+.gpt-code-copy:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: 2px;
+}
+:root[data-theme="light"] .gpt-assistant-text .gpt-code-block pre {
+  background: #17191f;
+  border-color: #343944;
+}
