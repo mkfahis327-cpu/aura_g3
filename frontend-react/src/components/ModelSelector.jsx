@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { getModels, getProviders, selectModel } from "../services/api";
+import Dropdown from "./Dropdown";
 
 const CLOUD_MODEL_DEFAULTS = {
   openai: "gpt-4o-mini",
@@ -86,30 +87,25 @@ function ModelSelector({
       <span className="gpt-model-brand">AURA</span>
       <span className="gpt-model-sep">/</span>
       <div className="gpt-model-select-wrap">
-        <select
+        <Dropdown
           value={activeProvider}
-          onChange={handleProviderChange}
+          onChange={(provider) => handleProviderChange({ target: { value: provider } })}
           disabled={loading || switching || providers.length === 0}
-          className="font-mono"
-          aria-label="Select AI provider"
-        >
-          {providers.map((provider) => (
-            <option key={provider} value={provider}>{provider}</option>
-          ))}
-        </select>
-        <ChevronDown size={14} className="gpt-model-chevron" />
+          className="gpt-provider-dropdown"
+          ariaLabel="Select AI provider"
+          options={providers.map((provider) => ({ value: provider, label: provider }))}
+        />
       </div>
       <div className="gpt-model-select-wrap">
         {activeProvider === "ollama" ? (
-          <select
+          <Dropdown
             value={activeModel}
-            onChange={handleLocalModelChange}
+            onChange={(model) => handleLocalModelChange({ target: { value: model } })}
             disabled={loading || switching || models.length === 0}
-            className="font-mono"
-            aria-label="Select local Ollama model"
-          >
-            {models.map((model) => <option key={model} value={model}>{model}</option>)}
-          </select>
+            className="gpt-local-model-dropdown"
+            ariaLabel="Select local Ollama model"
+            options={models.map((model) => ({ value: model, label: model }))}
+          />
         ) : (
           <input
             value={activeModel}
