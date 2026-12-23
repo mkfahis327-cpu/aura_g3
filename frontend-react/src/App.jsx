@@ -6,6 +6,7 @@ import MemoryVault from "./components/MemoryVault";
 import PulseCoreView from "./components/PulseCoreView";
 import WorldView from "./components/WorldView";
 import ModelSelector from "./components/ModelSelector";
+import Dropdown from "./components/Dropdown";
 import DotMatrixPulse from "./components/DotMatrixPulse";
 import {
   checkBackend,
@@ -284,14 +285,20 @@ function App() {
           </div>
 
           <div className="gpt-topbar-right">
-            <label className="aura-theme-control" title="Choose appearance">
+            <div className="aura-theme-control" title="Choose appearance">
               {themeMode === "system" ? <Monitor size={15} /> : resolvedTheme === "light" ? <Sun size={15} /> : <Moon size={15} />}
-              <select aria-label="Theme" value={themeMode} onChange={(event) => setThemeMode(event.target.value)}>
-                <option value="dark">Dark</option>
-                <option value="light">Light</option>
-                <option value="system">System</option>
-              </select>
-            </label>
+              <Dropdown
+                ariaLabel="Theme"
+                value={themeMode}
+                onChange={setThemeMode}
+                className="aura-theme-dropdown"
+                options={[
+                  { value: "dark", label: "Dark" },
+                  { value: "light", label: "Light" },
+                  { value: "system", label: "System" },
+                ]}
+              />
+            </div>
             <div className="gpt-top-tabs" role="tablist">
               <button
                 type="button"
