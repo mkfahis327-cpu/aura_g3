@@ -177,6 +177,8 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         } else if (data.event === "ready") {
           wakeReadyRef.current = true;
           setStatus("Listening offline for “Hey Jarvis”…");
+        } else if (data.event === "audio_level") {
+          setStatus(`Listening… mic ${Math.round((data.rms || 0) * 100)}% · peak ${Math.round((data.peak || 0) * 100)}% · wake score ${(data.score || 0).toFixed(3)}`);
         } else if (data.event === "wake_detected") {
           setStatus("Hey Jarvis detected. Speak your command…");
           stopWakeWord();
