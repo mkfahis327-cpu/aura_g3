@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
+import "./Dropdown.css";
 
 /**
  * Theme-aware accessible dropdown used for provider, model and appearance menus.
