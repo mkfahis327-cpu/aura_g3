@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { ArrowUp } from "lucide-react";
+import VoiceControls from "./VoiceControls";
 import Message from "./Message";
 import DotMatrixPulse from "./DotMatrixPulse";
 import { getMessages, streamChat } from "../services/api";
@@ -301,6 +302,15 @@ function ChatWindow({
             placeholder="Message AURA..."
             rows={1}
             disabled={historyLoading || loading}
+          />
+
+          <VoiceControls
+            onTranscript={(transcript) => {
+              setInput(transcript);
+              textareaRef.current?.focus();
+            }}
+            latestAssistantText={messages.filter((item) => item.role === "assistant" && item.content).at(-1)?.content || ""}
+            disabled={loading || historyLoading}
           />
 
           <button
