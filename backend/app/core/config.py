@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     vision_inference_interval_ms: int = Field(default=200, ge=0, le=10000)
     vision_max_queue_size: int = Field(default=2, ge=1, le=32)
     vision_max_upload_bytes: int = Field(default=10 * 1024 * 1024, ge=1024, le=100 * 1024 * 1024)
+    vision_video_frame_interval_ms: int = Field(default=1000, ge=100, le=60000)
+    vision_video_max_frames: int = Field(default=30, ge=1, le=300)
     vision_model_dir: str = "./models/vision"
     vision_detector_model: str = ""
     vision_allowed_sources: str = "upload,usb_camera,ip_camera,android_camera,simulation"
