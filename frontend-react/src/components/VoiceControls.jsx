@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Mic, MicOff, Volume2, VolumeX, Radio, Square } from "lucide-react";
+import { matchVoiceCommand } from "../voice/voiceCommands.js";
 import "./VoiceControls.css";
 
 const TARGET_SAMPLE_RATE = 16000;
@@ -104,26 +105,12 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
   }
 
-  function normalizeVoiceCommand(value) {
-    return String(value || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
-  }
-
-  function matchVoiceCommand(transcript) {
-    const spoken = normalizeVoiceCommand(transcript);
-    if (!spoken) return "";
-    const commands = commandConfigRef.current;
-    for (const key of ["stop_read", "read_aloud", "sleep", "stop"]) {
-      const configured = normalizeVoiceCommand(commands[key]);
-      const aliases = key === "read_aloud"
-        ? [configured, "jarvis red allowed", "jarvis red aloud", "jarvis read allowed"]
-        : [configured];
-      if (aliases.some(phrase => phrase && (spoken === phrase || spoken.endsWith(" " + phrase)))) return key;
-    }
-    return "";
+  function getVoiceCommand(transcript) {
+    return matchVoiceCommand(transcript, commandConfigRef.current);
   }
 
   function handleVoiceTranscript(transcript, meta = {}) {
-    const command = matchVoiceCommand(transcript);
+    const command = getVoiceCommand(transcript);
     if (command && command !== "read_aloud" && command !== "stop_read") {
       if (commandHandledRef.current) return;
       commandHandledRef.current = command;
