@@ -328,8 +328,10 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   }
 
   function stopVoice() {
-    if (wakeEnabledRef.current) stopWakeWord();
-    if (recording) {
+    const wasWakeEnabled = wakeEnabledRef.current;
+    const wasRecording = recording;
+    if (wasWakeEnabled) stopWakeWord();
+    if (wasRecording) {
       setRecording(false);
       setStatus("Finishing live transcription…");
       const socket = recordingSocketRef.current;
@@ -339,8 +341,8 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         releaseRecordingAudio();
         setStatus("Voice listening stopped");
       }
-    } else if (wakeEnabledRef.current) {
-      setStatus("Voice listening stopped");
+    } else if (wasWakeEnabled) {
+      setStatus("Wake-word listening stopped");
     } else {
       setStatus("Voice listening is already stopped");
     }
