@@ -39,7 +39,7 @@ AURA means **Autonomous Understanding, Reasoning and Action**. The master roadma
 
 - Step 1: architecture, source/task contracts, privacy and lifecycle boundaries documented.
 - Step 2: Pydantic source, frame, bounding-box, detection and observation models with validation tests added; locally verified: 7 focused tests and 50 total tests passed.
-- Step 3: CPU-friendly vision settings, environment overrides, and truthful package/model/source capability reporting added; locally verified (15 focused tests and 59 total tests passed).\n- Step 4: bounded uploaded-image/video ingestion and normalized frame metadata implemented; locally verified (6 focused tests and 65 total tests passed; pip check clean).\n- Step 5: explicit USB webcam start/status/frame/stop adapter and lifecycle tests implemented; local hardware verification pending.
+- Step 3: CPU-friendly vision settings, environment overrides, and truthful package/model/source capability reporting added; locally verified (15 focused tests and 59 total tests passed).\n- Step 4: bounded uploaded-image/video ingestion and normalized frame metadata implemented; locally verified (6 focused tests and 65 total tests passed; pip check clean).\n- Step 5: explicit USB webcam start/status/frame/stop adapter and lifecycle tests implemented; software verified (6 focused tests, 70 total); physical webcam verification pending.\n- Step 6: explicit IP/RTSP/HTTP(S) camera adapter, source lifecycle endpoints and redacted connection diagnostics committed; local verification pending.
 
 **Phase 1 exit status: not yet certified complete.** The remaining Phase 1 gap is durable dependency-aware task planning and its lifecycle tests, followed by target-machine integration verification.
 
