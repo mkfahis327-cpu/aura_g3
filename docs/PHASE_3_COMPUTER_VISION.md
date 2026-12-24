@@ -1,0 +1,118 @@
+# AURA Phase 3 — Computer Vision & Visual Intelligence
+
+## Goal
+
+Give AURA a modular perception system that can ingest images and video from uploaded files, USB webcams, Android/IP cameras and simulation cameras; run configurable vision tasks; and publish structured observations for chat, agents and the 3D world. Camera access and inference must be opt-in, observable and independently testable.
+
+## Architecture
+
+```text
+React Vision Workspace
+  |  camera selection / preview / controls / detections
+  v
+FastAPI Vision API
+  |-- image inspection
+  |-- camera session lifecycle
+  |-- stream/frame ingestion
+  |-- detection and tracking requests
+  v
+Vision Orchestrator
+  |-- Source adapters
+  |     |-- uploaded image/video
+  |     |-- USB camera (OpenCV)
+  |     |-- IP/RTSP camera (OpenCV/FFmpeg)
+  |     |-- Android camera (device bridge)
+  |     '-- simulation camera (Webots bridge)
+  |-- Frame normalization (BGR/RGB, dimensions, timestamps)
+  |-- Task pipeline
+  |     |-- object detection
+  |     |-- face detection/recognition (opt-in, consent-aware)
+  |     |-- pose / gesture
+  |     |-- tracking
+  |     '-- scene description
+  '-- Event publisher
+        |-- chat context (on request)
+        |-- world entity store
+        '-- agent/event system
+```
+
+## Design boundaries
+
+1. **Source adapters are independent.** A missing camera, Android bridge or Webots installation must not prevent uploaded-image inspection or application startup.
+2. **No implicit camera access.** Opening a camera requires an explicit user action and a visible active/stop state. A capability check must never open a device.
+3. **Separate capture from inference.** Camera capture produces timestamped frames; inference consumes frames through a bounded queue so slow models cannot grow memory without limit.
+4. **Configurable inference providers.** Begin with local OpenCV and ONNX-compatible models. Keep model loading behind task-specific adapters so models can be swapped without changing API or UI contracts.
+5. **Structured observations.** Every result carries source ID, frame timestamp, task/model identity, confidence, image dimensions and normalized bounding boxes where applicable.
+6. **Graceful optional dependencies.** OpenCV, ONNX Runtime, detector weights and camera bridges are optional. Return explicit capability states and actionable setup errors.
+7. **Privacy and safety.** Do not store raw frames by default. Face recognition is disabled unless explicitly configured and user-authorized. No identity inference from appearance. Vision results do not directly trigger physical actions.
+8. **Hardware-aware defaults.** Support CPU-only execution and configurable frame size, inference interval and model size. Avoid assuming a dedicated GPU.
+
+## Core contracts
+
+### Frame
+
+- `source_id`: stable identifier for the selected input.
+- `timestamp`: capture time in UTC.
+- `width`, `height`: frame dimensions.
+- `encoding`: explicit pixel format (initially BGR for OpenCV internals).
+- `data`: in-memory frame payload; never serialized into logs.
+
+### Observation
+
+- `observation_id`: unique result identifier.
+- `source_id` and `timestamp`: origin of the observation.
+- `task`: object detection, face detection, pose, gesture, tracking or scene description.
+- `model`: configured model identifier.
+- `detections`: labels, confidence and normalized `xyxy` boxes.
+- `processing_ms`: inference duration.
+- `status`: completed, skipped or failed.
+
+### Source lifecycle
+
+`disconnected -> connecting -> ready -> streaming -> stopping -> disconnected`
+
+Failures transition to `error`; a stop request must release the underlying device and worker resources. A source may not be marked connected merely because OpenCV is installed.
+
+## Proposed Phase 3 steps
+
+| Step | Deliverable |
+|---|---|
+| 1 | Vision architecture, source/task contracts, privacy and lifecycle boundaries |
+| 2 | Typed frame, source and observation data models with validation tests |
+| 3 | Vision configuration and truthful runtime capability reporting |
+| 4 | Upload image/video ingestion and frame normalization |
+| 5 | USB webcam source adapter with explicit start/stop and cleanup |
+| 6 | IP/RTSP camera source adapter and connection diagnostics |
+| 7 | Local object detection adapter and configurable model loading |
+| 8 | Real-time detection API with bounded queues and backpressure |
+| 9 | Object tracking and stable per-session track identifiers |
+| 10 | React camera selection, preview and capture controls |
+| 11 | React live detection overlays and confidence display |
+| 12 | Face detection with privacy controls; recognition remains opt-in |
+| 13 | Pose and gesture recognition adapter |
+| 14 | Scene summaries and controlled integration with chat/world entities |
+| 15 | Performance, privacy, failure-recovery and end-to-end verification |
+
+## Current repository baseline
+
+- `POST /api/vision/inspect` accepts JPEG, PNG or WebP images (10 MB limit).
+- `backend/app/vision/service.py` uses optional OpenCV to validate/read an image and report dimensions.
+- The current inspection response deliberately reports no detector and no objects.
+- Live webcam capture, IP camera sessions, object detection and React live vision are not implemented yet.
+- Runtime capability reporting must continue to distinguish installed libraries from actual camera connectivity and implemented features.
+
+## Implementation order and verification
+
+Implement and test the contracts before connecting physical sources. Each source adapter must have mocked tests for open/read/stop/error paths. Inference tests should use deterministic fixtures and must not download model weights during normal CI. Add explicit integration tests for a real camera only as opt-in local tests.
+
+For every step run:
+
+```powershell
+python -m pip check
+pytest -q
+cd frontend-react
+npm test
+npm run build
+```
+
+Record actual test results and the tested commit before declaring the phase complete.
