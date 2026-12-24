@@ -42,6 +42,7 @@ function ChatWindow({
   const [pulseMode, setPulseMode] = useState("idle");
   const bottomRef = useRef(null);
   const textareaRef = useRef(null);
+  const voiceBaseInputRef = useRef("");
 
   useEffect(() => {
     onGeneratingChange?.(loading);
@@ -305,11 +306,14 @@ function ChatWindow({
           />
 
           <VoiceControls
-            onTranscript={(transcript) => {
-              setInput((previous) => {
-                const existing = previous.trim();
-                return existing ? `${existing}\n${transcript}` : transcript;
-              });
+            onTranscript={(transcript, meta = {}) => {
+              if (meta.start) {
+                voiceBaseInputRef.current = input;
+                return;
+              }
+              const base = voiceBaseInputRef.current;
+              const separator = base.trim() ? "\\n" : "";
+              setInput(`${base}${separator}${transcript}`);
               textareaRef.current?.focus();
             }}
             latestAssistantText={messages.filter((item) => item.role === "assistant" && item.content).at(-1)?.content || ""}
