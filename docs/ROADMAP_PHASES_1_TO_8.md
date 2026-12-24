@@ -34,6 +34,12 @@ AURA means **Autonomous Understanding, Reasoning and Action**. The master roadma
 | 14 | Context budgeting and intent classification | Implemented with a 6,000-token estimated budget, recent-turn prioritization and an intent classification endpoint; durable dependency-aware task tracking remains partial |
 | 15 | Regression tests, optimization and documentation | In progress; require latest CI and target-machine verification |
 
+
+### Phase 3 progress
+
+- Step 1: architecture, source/task contracts, privacy and lifecycle boundaries documented.
+- Step 2: Pydantic source, frame, bounding-box, detection and observation models with validation tests added; local verification pending.
+
 **Phase 1 exit status: not yet certified complete.** The remaining Phase 1 gap is durable dependency-aware task planning and its lifecycle tests, followed by target-machine integration verification.
 
 ## Phase 1.5 — Provider Independence, Memory and Workspace Integration
