@@ -1,4 +1,5 @@
 import os
+from backend.app.core.config import get_settings
 import tempfile
 from pathlib import Path
 from fastapi import APIRouter, HTTPException, Header, UploadFile, File, WebSocket, WebSocketDisconnect
@@ -110,11 +111,12 @@ async def vision_inspect(file:UploadFile=File(...)):
 @router.get("/voice/commands")
 async def voice_commands():
     """Return configurable voice command phrases from the backend environment."""
+    settings = get_settings()
     return {
-        "sleep": os.getenv("AURA_VOICE_COMMAND_SLEEP", "jarvis sleep").strip(),
-        "stop": os.getenv("AURA_VOICE_COMMAND_STOP", "jarvis stop").strip(),
-        "read_aloud": os.getenv("AURA_VOICE_COMMAND_READ_ALOUD", "jarvis read aloud").strip(),
-        "stop_read": os.getenv("AURA_VOICE_COMMAND_STOP_READ", "jarvis stop read").strip(),
+        "sleep": settings.voice_command_sleep.strip(),
+        "stop": settings.voice_command_stop.strip(),
+        "read_aloud": settings.voice_command_read_aloud.strip(),
+        "stop_read": settings.voice_command_stop_read.strip(),
     }
 
 
