@@ -33,3 +33,21 @@ def test_provider_config_does_not_expose_keys():
     result=TestClient(app).get("/api/providers").json()
     assert "secrets" in result
     assert all(isinstance(v,bool) for v in result["secrets"].values())
+
+
+
+def test_vision_upload_uses_configured_size_limit(monkeypatch):
+    from types import SimpleNamespace
+    from backend.app.routers import platform
+
+    monkeypatch.setattr(
+        platform,
+        "get_settings",
+        lambda: SimpleNamespace(vision_max_upload_bytes=5),
+    )
+    response = TestClient(app).post(
+        "/api/vision/inspect",
+        files={"file": ("test.jpg", b"123456", "image/jpeg")},
+    )
+    assert response.status_code == 413
+    assert "configured 5 byte limit" in response.json()["detail"]
