@@ -40,7 +40,7 @@ async def get_runtime_capability_context() -> dict:
         },
         "vision": {
             "uploaded_image_inspection": "available" if cv_available else "requires_opencv_python",
-            "live_webcam": "not_implemented",
+            "live_webcam": "available" if cv_available else "requires_opencv_python",
             "camera_connection": "not_checked_no_live_camera_integration",
             "object_detection": "not_implemented",
             "packages": {
@@ -72,7 +72,7 @@ async def get_runtime_capability_context() -> dict:
             },
             "source_adapters": {
                 "upload": "implemented",
-                "usb_camera": "not_implemented",
+                "usb_camera": "implemented" if cv_available else "requires_opencv_python",
                 "ip_camera": "not_implemented",
                 "android_camera": "not_implemented",
                 "simulation": "not_implemented",
@@ -104,7 +104,7 @@ async def get_runtime_capability_context() -> dict:
                 "inspect_uploaded_images" if cv_available else "image_inspection_requires_opencv_python",
             ],
             "requires_setup": [
-                "live_webcam_capture_and_object_detection",
+                "live_webcam_capture_requires_camera_permission_and_device",
                 "live_microphone_capture",
                 "Webots_controller_bridge_and_connected_simulation",
                 "authenticated_Android_device_connection",
