@@ -6,7 +6,6 @@ const defaults = {
   sleep: "jarvis sleep",
   stop: "jarvis stop",
   read_aloud: "jarvis read aloud",
-  stop_read: "jarvis stop read",
 };
 
 test("normalizes punctuation and repeated whitespace", () => {
@@ -30,8 +29,8 @@ test("recognizes sleep and stop commands", () => {
   assert.equal(matchVoiceCommand("Jarvis stop", defaults), "stop");
 });
 
-test("checks stop read before read aloud", () => {
-  assert.equal(matchVoiceCommand("Jarvis stop read", defaults), "stop_read");
+test("does not recognize the removed stop read voice command", () => {
+  assert.equal(matchVoiceCommand("Jarvis stop read", defaults), "");
 });
 
 test("supports phrases configured through environment settings", () => {
