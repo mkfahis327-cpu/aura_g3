@@ -110,6 +110,59 @@ async def vision_inspect(file:UploadFile=File(...)):
     except (RuntimeError,ValueError) as exc: raise HTTPException(501,str(exc))
     finally: Path(path).unlink(missing_ok=True)
 
+@router.post("/vision/ingest/image")
+async def vision_ingest_image(file: UploadFile = File(...)):
+    allowed = {"image/jpeg", "image/png", "image/webp"}
+    if file.content_type not in allowed:
+        raise HTTPException(415, "Upload a JPEG, PNG or WebP image.")
+    settings = get_settings()
+    data = await file.read(settings.vision_max_upload_bytes + 1)
+    if not data:
+        raise HTTPException(400, "The uploaded image is empty.")
+    if len(data) > settings.vision_max_upload_bytes:
+        raise HTTPException(413, f"Image exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
+    try:
+        from backend.app.vision.service import normalize_image, frame_summary
+        result = normalize_image(data)
+        record_event("vision.ingest.image", {"width": result["width"], "height": result["height"]})
+        return frame_summary(result)
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(501 if isinstance(exc, RuntimeError) else 422, str(exc))
+
+
+@router.post("/vision/ingest/video")
+async def vision_ingest_video(file: UploadFile = File(...)):
+    allowed = {"video/mp4", "video/webm", "video/quicktime", "video/x-msvideo", "video/avi"}
+    if file.content_type not in allowed:
+        raise HTTPException(415, "Upload an MP4, WebM, MOV or AVI video.")
+    settings = get_settings()
+    data = await file.read(settings.vision_max_upload_bytes + 1)
+    if not data:
+        raise HTTPException(400, "The uploaded video is empty.")
+    if len(data) > settings.vision_max_upload_bytes:
+        raise HTTPException(413, f"Video exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
+    suffix = Path(file.filename or "upload.mp4").suffix.lower()
+    if suffix not in {".mp4", ".webm", ".mov", ".avi"}:
+        suffix = ".mp4"
+    with tempfile.NamedTemporaryFile(suffix=suffix, delete=False) as tmp:
+        tmp.write(data)
+        path = tmp.name
+    try:
+        from backend.app.vision.service import ingest_video, frame_summary
+        result = ingest_video(
+            path,
+            frame_interval_ms=settings.vision_video_frame_interval_ms,
+            max_frames=settings.vision_video_max_frames,
+        )
+        result["frames"] = [frame_summary(item) for item in result["frames"]]
+        record_event("vision.ingest.video", {"frame_count": result["frame_count"]})
+        return result
+    except (RuntimeError, ValueError) as exc:
+        raise HTTPException(501 if isinstance(exc, RuntimeError) else 422, str(exc))
+    finally:
+        Path(path).unlink(missing_ok=True)
+
+
 @router.get("/voice/commands")
 async def voice_commands():
     """Return configurable voice command phrases from the backend environment."""
