@@ -42,6 +42,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   const [recording, setRecording] = useState(false);
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
+  const [voiceMenuOpen, setVoiceMenuOpen] = useState(false);
   const [status, setStatus] = useState("");
   const speechAudioRef = useRef(null);
   const speechUrlRef = useRef(null);
@@ -103,6 +104,8 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       }
       return;
     }
+    if (wakeEnabledRef.current) stopWakeWord();
+    if (speaking) stopSpeaking();
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.WebSocket) {
       setStatus("Live transcription requires a supported browser with microphone access.");
       return;
@@ -223,6 +226,15 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       setStatus("Wake-word listening disabled");
       return;
     }
+    if (recording) {
+      setRecording(false);
+      const activeSocket = recordingSocketRef.current;
+      if (activeSocket?.readyState === WebSocket.OPEN) activeSocket.send(JSON.stringify({ event: "stop" }));
+      else releaseRecordingAudio();
+      setStatus("Finishing live transcription before wake-word mode…");
+      return;
+    }
+    if (speaking) stopSpeaking();
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.WebSocket) {
       setStatus("Offline wake-word listening requires a supported browser with microphone access.");
       return;
@@ -328,6 +340,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   }
 
   function stopVoice() {
+    setVoiceMenuOpen(false);
     const wasWakeEnabled = wakeEnabledRef.current;
     const wasRecording = recording;
     if (wasWakeEnabled) stopWakeWord();
@@ -394,26 +407,17 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
 
   return (
     <div className="aura-voice-controls">
-      <button type="button" className={recording ? "aura-voice-btn is-active" : "aura-voice-btn"}
-        onClick={toggleRecording} disabled={disabled && !recording}
-        aria-label={recording ? "Stop live transcription" : "Start live transcription"}
-        title={recording ? "Stop live transcription" : "Start live transcription"}>
-        {recording ? <Square size={16} /> : <Mic size={17} />}
-      </button>
-      <button type="button" className={wakeEnabled ? "aura-voice-btn is-active" : "aura-voice-btn"}
-        onClick={toggleWakeWord} aria-label={wakeEnabled ? "Disable Hey Jarvis wake word" : "Enable Hey Jarvis wake word"}
-        title={wakeEnabled ? "Disable Hey Jarvis" : "Enable Hey Jarvis"}>
-        {wakeEnabled ? <Radio size={17} /> : <MicOff size={17} />}
-      </button>
-      <button type="button" className="aura-voice-btn aura-voice-stop"
-        onClick={stopVoice} disabled={!recording && !wakeEnabled}
-        aria-label="Stop voice listening" title="Stop voice listening">
-        <Square size={15} />
-      </button>
-      <button type="button" className={speaking ? "aura-voice-btn is-active" : "aura-voice-btn"} onClick={speakLatest}
-        disabled={!latestAssistantText.trim()}
-        aria-label={speaking ? "Stop reading AURA response" : "Read latest AURA response aloud"}
-        title={speaking ? "Stop reading" : "Read latest response aloud"}>
+      <div className="aura-voice-menu-wrap">
+        <button type="button" className={(recording || wakeEnabled) ? "aura-voice-btn is-active" : "aura-voice-btn"} onClick={() => setVoiceMenuOpen(v => !v)} aria-label="Voice options" aria-expanded={voiceMenuOpen} title="Voice options">
+          {(recording || wakeEnabled) ? <Radio size={17} /> : <Mic size={17} />}
+        </button>
+        {voiceMenuOpen && <div className="aura-voice-menu" role="menu">
+          <button type="button" role="menuitem" onClick={() => { setVoiceMenuOpen(false); if (!recording) toggleRecording(); }}><Mic size={16} /> Live Transcription {recording ? "· Active" : ""}</button>
+          <button type="button" role="menuitem" onClick={() => { setVoiceMenuOpen(false); if (!wakeEnabled) toggleWakeWord(); }}><Radio size={16} /> Wake Word · Hey Jarvis {wakeEnabled ? "· Active" : ""}</button>
+          <button type="button" role="menuitem" onClick={stopVoice} disabled={!recording && !wakeEnabled}><Square size={15} /> Stop voice</button>
+        </div>}
+      </div>
+      <button type="button" className={speaking ? "aura-voice-btn is-active" : "aura-voice-btn"} onClick={speakLatest} disabled={!latestAssistantText.trim()} aria-label={speaking ? "Stop reading AURA response" : "Read latest AURA response aloud"} title={speaking ? "Stop reading" : "Read latest response aloud"}>
         {speaking ? <VolumeX size={17} /> : <Volume2 size={17} />}
       </button>
       {status && <span className="aura-voice-status" role="status">{status}</span>}
