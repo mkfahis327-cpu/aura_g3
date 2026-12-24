@@ -312,7 +312,7 @@ function ChatWindow({
                 return;
               }
               const base = voiceBaseInputRef.current;
-              const separator = base.trim() ? "\\n" : "";
+              const separator = base.trim() ? "\n" : "";
               setInput(`${base}${separator}${transcript}`);
               textareaRef.current?.focus();
             }}
