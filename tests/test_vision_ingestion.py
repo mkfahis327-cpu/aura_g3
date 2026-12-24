@@ -1,5 +1,3 @@
-from types import SimpleNamespace
-
 import numpy as np
 import pytest
 
@@ -72,7 +70,7 @@ def test_video_ingestion_samples_frames_and_releases_capture(monkeypatch):
     fake = FakeCV2()
     monkeypatch.setattr(service, "_opencv", lambda: fake)
 
-    result = service.ingest_video("sample.mp4", frame_interval_ms=400, max_frames=10)
+    result = service.ingest_video("sample.mp4", frame_interval_ms=100, max_frames=10)
 
     assert result["frame_count"] == 5
     assert result["duration_ms"] == 1000
