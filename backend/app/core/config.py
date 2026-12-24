@@ -11,6 +11,10 @@ class Settings(BaseSettings):
     database_path: str = "./data/aura.db"
     request_timeout: float = 90.0
     cors_origins: str = "http://127.0.0.1:8000,http://localhost:8000"
+    voice_command_sleep: str = "jarvis sleep"
+    voice_command_stop: str = "jarvis stop"
+    voice_command_read_aloud: str = "jarvis read aloud"
+    voice_command_stop_read: str = "jarvis stop read"
 
     @property
     def database_file(self) -> Path:
