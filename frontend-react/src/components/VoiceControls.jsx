@@ -105,7 +105,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   }
 
   function normalizeVoiceCommand(value) {
-    return String(value || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+    return String(value || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim();
   }
 
   function matchVoiceCommand(transcript) {
