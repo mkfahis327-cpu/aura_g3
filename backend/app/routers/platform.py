@@ -96,8 +96,10 @@ async def audit(limit:int=50): return {"events":recent_events(limit)}
 async def vision_inspect(file:UploadFile=File(...)):
     if file.content_type not in ("image/jpeg","image/png","image/webp"): raise HTTPException(415,"Upload a JPEG, PNG or WebP image.")
     suffix=Path(file.filename or "upload.jpg").suffix or ".jpg"
-    data=await file.read()
-    if len(data)>10_000_000: raise HTTPException(413,"Image exceeds 10 MB.")
+    settings=get_settings()
+    data=await file.read(settings.vision_max_upload_bytes + 1)
+    if len(data)>settings.vision_max_upload_bytes:
+        raise HTTPException(413,f"Image exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
     with tempfile.NamedTemporaryFile(suffix=suffix,delete=False) as tmp:
         tmp.write(data); path=tmp.name
     try:
