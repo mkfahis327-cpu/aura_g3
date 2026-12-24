@@ -48,7 +48,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   const speechAudioRef = useRef(null);
   const speechUrlRef = useRef(null);
   const speechAbortRef = useRef(null);
-  const commandConfigRef = useRef({ sleep: "jarvis sleep", stop: "jarvis stop", read_aloud: "jarvis read aloud", stop_read: "jarvis stop read" });
+  const commandConfigRef = useRef({ sleep: "jarvis sleep", stop: "jarvis stop", read_aloud: "jarvis read aloud" });
   const commandHandledRef = useRef("");
 
   useEffect(() => {
@@ -111,7 +111,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
 
   function handleVoiceTranscript(transcript, meta = {}) {
     const command = getVoiceCommand(transcript);
-    if (command && command !== "read_aloud" && command !== "stop_read") {
+    if (command && command !== "read_aloud") {
       if (commandHandledRef.current) return;
       commandHandledRef.current = command;
       setRecording(false);
@@ -125,16 +125,6 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       if (!commandHandledRef.current) {
         commandHandledRef.current = "read_aloud";
         speakLatest();
-        setRecording(false);
-        const socket = recordingSocketRef.current;
-        if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ event: "stop" }));
-      }
-      return;
-    }
-    if (command === "stop_read") {
-      if (!commandHandledRef.current) {
-        commandHandledRef.current = "stop_read";
-        stopSpeaking();
         setRecording(false);
         const socket = recordingSocketRef.current;
         if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ event: "stop" }));
@@ -217,7 +207,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
             setStatus("Jarvis is sleeping. Wake word is active.");
             window.setTimeout(() => { if (!wakeEnabledRef.current) toggleWakeWord(); }, 250);
           } else if (handledCommand) {
-            setStatus(handledCommand === "stop" ? "Jarvis stopped." : handledCommand === "read_aloud" ? "Read Aloud command executed." : "Read Aloud stopped.");
+            setStatus(handledCommand === "stop" ? "Jarvis stopped." : "Read Aloud command executed.");
           } else {
             setStatus(data.text?.trim() ? "Live transcription added to message" : "No speech detected");
           }
