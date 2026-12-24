@@ -78,8 +78,7 @@ Install only what you need:
 The React voice controls recognize these phrases while live transcription is active:
 - `AURA_VOICE_COMMAND_SLEEP=jarvis sleep` — stop transcription and return to wake-word listening.
 - `AURA_VOICE_COMMAND_STOP=jarvis stop` — stop the current voice-listening session.
-- `AURA_VOICE_COMMAND_READ_ALOUD=jarvis read aloud` — read AURA's latest response.
-- `AURA_VOICE_COMMAND_STOP_READ=jarvis stop read` — stop Read Aloud.
+- `AURA_VOICE_COMMAND_READ_ALOUD=jarvis read aloud` — read AURA's latest response. Use the Read Aloud button to stop playback.
 
 Change the values in the repository-root `.env` file (copy `.env.example` first), then restart the backend. These speech commands are decoded by live Whisper transcription; while AURA is in wake-word-only mode, only the configured openWakeWord wake phrase is detected.
 
