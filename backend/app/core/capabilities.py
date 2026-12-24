@@ -73,7 +73,7 @@ async def get_runtime_capability_context() -> dict:
             "source_adapters": {
                 "upload": "implemented",
                 "usb_camera": "implemented" if cv_available else "requires_opencv_python",
-                "ip_camera": "not_implemented",
+                "ip_camera": "implemented" if cv_available else "requires_opencv_python",
                 "android_camera": "not_implemented",
                 "simulation": "not_implemented",
             },
