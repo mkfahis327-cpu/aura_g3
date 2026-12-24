@@ -194,6 +194,74 @@ async def voice_wake_listener(websocket: WebSocket):
             pass
 
 
+@router.websocket("/voice/transcribe/stream")
+async def voice_transcribe_stream(websocket: WebSocket):
+    """Receive 16 kHz mono PCM16 frames and return live Whisper updates."""
+    await websocket.accept()
+    try:
+        import asyncio
+        import numpy as np
+        from backend.app.voice.service import voice_service
+
+        await websocket.send_json({"event": "ready"})
+        chunks = []
+        total_samples = 0
+        last_decode_samples = 0
+        latest_text = ""
+
+        while True:
+            message = await websocket.receive()
+            if message.get("type") == "websocket.disconnect":
+                break
+
+            if message.get("text") is not None:
+                try:
+                    control = __import__("json").loads(message["text"])
+                except (TypeError, ValueError):
+                    continue
+                if control.get("event") == "stop":
+                    if total_samples >= 16000:
+                        audio = np.concatenate(chunks).astype(np.float32) / 32768.0
+                        final_text = await asyncio.to_thread(voice_service.transcribe_samples, audio)
+                        await websocket.send_json({"event": "final", "text": final_text})
+                    else:
+                        await websocket.send_json({"event": "final", "text": latest_text})
+                    break
+                continue
+
+            raw = message.get("bytes")
+            if not raw:
+                continue
+            frame = np.frombuffer(raw, dtype=np.int16)
+            if frame.size != 1280:
+                continue
+            chunks.append(frame.copy())
+            total_samples += frame.size
+
+            # Decode after the first 2.4 seconds, then every 1.6 seconds.
+            # Whisper receives the accumulated utterance so interim text can
+            # be corrected as more context arrives.
+            if total_samples >= 38400 and total_samples - last_decode_samples >= 25600:
+                audio = np.concatenate(chunks).astype(np.float32) / 32768.0
+                partial = await asyncio.to_thread(voice_service.transcribe_samples, audio)
+                last_decode_samples = total_samples
+                if partial and partial != latest_text:
+                    latest_text = partial
+                    await websocket.send_json({"event": "partial", "text": latest_text})
+
+    except WebSocketDisconnect:
+        pass
+    except Exception as exc:
+        try:
+            await websocket.send_json({
+                "event": "error",
+                "message": f"Live transcription failed: {type(exc).__name__}: {exc}",
+            })
+            await websocket.close(code=1011)
+        except Exception:
+            pass
+
+
 @router.post("/voice/transcribe")
 async def voice_transcribe(file:UploadFile=File(...)):
     data=await file.read()
