@@ -18,7 +18,7 @@ def test_runtime_capability_context_reports_missing_live_integrations(monkeypatc
     result = asyncio.run(get_runtime_capability_context())
 
     assert result["ai"]["providers"] == {"ollama": True}
-    assert result["vision"]["live_webcam"] == "not_implemented"
+    assert result["vision"]["live_webcam"] == "requires_opencv_python"
     assert result["vision"]["camera_connection"] == "not_checked_no_live_camera_integration"
     assert result["vision"]["object_detection"] == "not_implemented"
     assert result["vision"]["packages"] == {"opencv": "missing", "onnxruntime": "missing"}
@@ -28,7 +28,7 @@ def test_runtime_capability_context_reports_missing_live_integrations(monkeypatc
     assert result["vision"]["configuration"]["target_fps"] == 15
     assert result["vision"]["configuration"]["max_queue_size"] == 2
     assert result["vision"]["source_adapters"]["upload"] == "implemented"
-    assert result["vision"]["source_adapters"]["usb_camera"] == "not_implemented"
+    assert result["vision"]["source_adapters"]["usb_camera"] == "requires_opencv_python"
     assert result["vision"]["camera_access"] == "not_started_user_action_required"
     assert result["simulation"]["configured"] is False
     assert result["simulation"]["connected"] is False
