@@ -12,13 +12,19 @@ test("normalizes punctuation and repeated whitespace", () => {
   assert.equal(normalizeVoiceCommand("Jarvis,   READ   ALOUD!"), "jarvis read aloud");
 });
 
-test("recognizes configured read aloud command and Whisper variants", () => {
+test("recognizes common Whisper variations of the read aloud command", () => {
   for (const phrase of [
     "Jarvis read aloud",
-    "Jarvis, red allowed",
+    "Jarvis read out loud",
+    "Jarvis read a loud",
+    "Jarvis, read allowed",
     "Jarvis red aloud",
-    "Jarvis read allowed",
+    "Jarvis red allowed",
     "Please Jarvis red allowed",
+    "Read aloud",
+    "Read out loud",
+    "Read allowed",
+    "Red allowed",
   ]) {
     assert.equal(matchVoiceCommand(phrase, defaults), "read_aloud", phrase);
   }
