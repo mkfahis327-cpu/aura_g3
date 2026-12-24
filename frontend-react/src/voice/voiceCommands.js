@@ -10,7 +10,7 @@ export function matchVoiceCommand(transcript, commands = {}) {
   const spoken = normalizeVoiceCommand(transcript);
   if (!spoken) return "";
 
-  for (const key of ["stop_read", "read_aloud", "sleep", "stop"]) {
+  for (const key of ["read_aloud", "sleep", "stop"]) {
     const configured = normalizeVoiceCommand(commands[key]);
     const aliases = key === "read_aloud"
       ? [configured, "jarvis red allowed", "jarvis red aloud", "jarvis read allowed"]
