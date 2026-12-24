@@ -36,3 +36,6 @@
   .aura-voice-btn { width: 34px; height: 34px; }
   .aura-voice-status { display: none; }
 }
+
+.aura-voice-stop:not(:disabled) { color: #fff; }
+.aura-voice-stop:disabled { opacity: .28; }
