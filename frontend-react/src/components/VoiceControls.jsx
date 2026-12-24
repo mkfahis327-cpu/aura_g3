@@ -47,6 +47,19 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   const speechAudioRef = useRef(null);
   const speechUrlRef = useRef(null);
   const speechAbortRef = useRef(null);
+  const commandConfigRef = useRef({ sleep: "jarvis sleep", stop: "jarvis stop", read_aloud: "jarvis read aloud", stop_read: "jarvis stop read" });
+  const commandHandledRef = useRef("");
+
+  useEffect(() => {
+    let active = true;
+    fetch("/api/voice/commands")
+      .then(response => response.ok ? response.json() : Promise.reject(new Error("Voice command settings unavailable")))
+      .then(commands => {
+        if (active) commandConfigRef.current = { ...commandConfigRef.current, ...commands };
+      })
+      .catch(() => {});
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => () => {
     wakeEnabledRef.current = false;
@@ -89,6 +102,56 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     recordingSocketRef.current = null;
     recordingReadyRef.current = false;
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
+  }
+
+  function normalizeVoiceCommand(value) {
+    return String(value || "").toLowerCase().replace(/[^a-z0-9 ]/g, " ").replace(/\\s+/g, " ").trim();
+  }
+
+  function matchVoiceCommand(transcript) {
+    const spoken = normalizeVoiceCommand(transcript);
+    if (!spoken) return "";
+    const commands = commandConfigRef.current;
+    for (const key of ["stop_read", "read_aloud", "sleep", "stop"]) {
+      const phrase = normalizeVoiceCommand(commands[key]);
+      if (phrase && (spoken === phrase || spoken.endsWith(" " + phrase))) return key;
+    }
+    return "";
+  }
+
+  function handleVoiceTranscript(transcript, meta = {}) {
+    const command = matchVoiceCommand(transcript);
+    if (command && command !== "read_aloud" && command !== "stop_read") {
+      if (commandHandledRef.current) return;
+      commandHandledRef.current = command;
+      setRecording(false);
+      const socket = recordingSocketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ event: "stop" }));
+      else releaseRecordingAudio();
+      setStatus(command === "sleep" ? "Jarvis sleeping. Switching to wake-word mode…" : "Jarvis stopped listening.");
+      return;
+    }
+    if (command === "read_aloud") {
+      if (!commandHandledRef.current) {
+        commandHandledRef.current = "read_aloud";
+        speakLatest();
+        setRecording(false);
+        const socket = recordingSocketRef.current;
+        if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ event: "stop" }));
+      }
+      return;
+    }
+    if (command === "stop_read") {
+      if (!commandHandledRef.current) {
+        commandHandledRef.current = "stop_read";
+        stopSpeaking();
+        setRecording(false);
+        const socket = recordingSocketRef.current;
+        if (socket?.readyState === WebSocket.OPEN) socket.send(JSON.stringify({ event: "stop" }));
+      }
+      return;
+    }
+    if (!commandHandledRef.current) onTranscript(transcript, meta);
   }
 
   async function toggleRecording() {
@@ -137,6 +200,7 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
       recordingAudioRef.current = { stream, context, source, worklet, mute };
       recordingSocketRef.current = socket;
       recordingBufferRef.current = new Float32Array(0);
+      commandHandledRef.current = "";
       recordingReadyRef.current = false;
       setRecording(true);
       setStatus("Connecting to live Whisper transcription…");
@@ -151,13 +215,22 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
           setStatus("Listening… live transcription");
         } else if (data.event === "partial") {
           if (data.text?.trim()) {
-            onTranscript(data.text.trim(), { final: false });
+            handleVoiceTranscript(data.text.trim(), { final: false });
             setStatus("Transcribing live…");
           }
         } else if (data.event === "final") {
-          if (data.text?.trim()) onTranscript(data.text.trim(), { final: true });
+          if (data.text?.trim() && !commandHandledRef.current) handleVoiceTranscript(data.text.trim(), { final: true });
+          const handledCommand = commandHandledRef.current;
+          commandHandledRef.current = "";
           releaseRecordingAudio();
-          setStatus(data.text?.trim() ? "Live transcription added to message" : "No speech detected");
+          if (handledCommand === "sleep") {
+            setStatus("Jarvis is sleeping. Wake word is active.");
+            window.setTimeout(() => { if (!wakeEnabledRef.current) toggleWakeWord(); }, 250);
+          } else if (handledCommand) {
+            setStatus(handledCommand === "stop" ? "Jarvis stopped." : handledCommand === "read_aloud" ? "Read Aloud command executed." : "Read Aloud stopped.");
+          } else {
+            setStatus(data.text?.trim() ? "Live transcription added to message" : "No speech detected");
+          }
         } else if (data.event === "error") {
           releaseRecordingAudio();
           setRecording(false);
