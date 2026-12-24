@@ -16,6 +16,10 @@ This repository contains a working Phase 1 chat foundation plus extensible platf
 - Webots integration status boundary, specialist agent registry and approval-gated planning.
 - Android/device event ingestion, optional shared token, audit log and CI.
 
+## Phase 3 Computer Vision & Visual Intelligence
+
+The perception architecture, source/task contracts, privacy boundaries and 15-step implementation sequence are documented in [Phase 3 computer vision architecture](docs/PHASE_3_COMPUTER_VISION.md). The current API supports uploaded-image inspection with optional OpenCV; live cameras and object detection are not yet implemented.
+
 ## Phase 2 Voice Intelligence
 
 The chat composer includes microphone recording with local faster-whisper transcription, browser-based “Hey AURA” wake phrase detection, and local pyttsx3 speech playback. See [Phase 2 voice setup and limitations](docs/PHASE_2_VOICE_INTELLIGENCE.md). Voice packages are optional and must be installed separately.
