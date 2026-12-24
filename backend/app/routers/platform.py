@@ -107,6 +107,17 @@ async def vision_inspect(file:UploadFile=File(...)):
     except (RuntimeError,ValueError) as exc: raise HTTPException(501,str(exc))
     finally: Path(path).unlink(missing_ok=True)
 
+@router.get("/voice/commands")
+async def voice_commands():
+    """Return configurable voice command phrases from the backend environment."""
+    return {
+        "sleep": os.getenv("AURA_VOICE_COMMAND_SLEEP", "jarvis sleep").strip(),
+        "stop": os.getenv("AURA_VOICE_COMMAND_STOP", "jarvis stop").strip(),
+        "read_aloud": os.getenv("AURA_VOICE_COMMAND_READ_ALOUD", "jarvis read aloud").strip(),
+        "stop_read": os.getenv("AURA_VOICE_COMMAND_STOP_READ", "jarvis stop read").strip(),
+    }
+
+
 @router.get("/voice/wake-word")
 async def wake_word_config():
     model = os.getenv("AURA_WAKE_WORD_MODEL", "hey_jarvis").strip().lower()
