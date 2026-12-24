@@ -18,7 +18,7 @@ This repository contains a working Phase 1 chat foundation plus extensible platf
 
 ## Phase 3 Computer Vision & Visual Intelligence
 
-The perception architecture, source/task contracts, privacy boundaries and 15-step implementation sequence are documented in [Phase 3 computer vision architecture](docs/PHASE_3_COMPUTER_VISION.md). Typed source/frame/detection/observation models and validation tests are documented in [Phase 3 Step 2](docs/PHASE_3_STEP_2_VISION_MODELS.md). Vision settings and capability reporting are documented in [Phase 3 Step 3](docs/PHASE_3_STEP_3_VISION_CONFIGURATION.md). The current API supports uploaded-image inspection with optional OpenCV. Vision capture/inference settings are configurable through `.env`, and runtime capabilities report installed packages, model-file status and source-adapter readiness without opening cameras. Live cameras and object detection are not yet implemented.
+The perception architecture, source/task contracts, privacy boundaries and 15-step implementation sequence are documented in [Phase 3 computer vision architecture](docs/PHASE_3_COMPUTER_VISION.md). Typed source/frame/detection/observation models and validation tests are documented in [Phase 3 Step 2](docs/PHASE_3_STEP_2_VISION_MODELS.md). Vision settings and capability reporting are documented in [Phase 3 Step 3](docs/PHASE_3_STEP_3_VISION_CONFIGURATION.md). The current API supports uploaded-image inspection plus bounded image/video ingestion with optional OpenCV. Video frames are sampled at a configurable interval and returned as metadata-only normalized frame envelopes; raw pixels are not persisted. Vision capture/inference settings are configurable through `.env`, and runtime capabilities report installed packages, model-file status and source-adapter readiness without opening cameras. Live cameras and object detection are not yet implemented.
 
 ## Phase 2 Voice Intelligence
 
@@ -102,7 +102,7 @@ pytest -q
 - `/api/memories`, `/api/memories/search`, `/api/memories/settings`
 - `/api/models`, `/api/providers`, `/api/providers/generate`
 - `/api/voice/transcribe`, `/api/voice/speak`
-- `/api/vision/inspect`
+- `/api/vision/inspect`, `/api/vision/ingest/image`, `/api/vision/ingest/video`
 - `/api/world/entities`, `/api/simulation/status`
 - `/api/agents`, `/api/agents/plan`
 - `/api/android/events`, `/api/audit`, `/api/system/capabilities`
