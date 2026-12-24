@@ -30,8 +30,10 @@ function toPcm16(samples) {
 }
 
 export default function VoiceControls({ onTranscript, latestAssistantText = "", disabled = false }) {
-  const recorderRef = useRef(null);
-  const chunksRef = useRef([]);
+  const recordingAudioRef = useRef(null);
+  const recordingSocketRef = useRef(null);
+  const recordingBufferRef = useRef(new Float32Array(0));
+  const recordingReadyRef = useRef(false);
   const wakeEnabledRef = useRef(false);
   const wakeAudioRef = useRef(null);
   const wakeSocketRef = useRef(null);
@@ -54,50 +56,134 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     }
     const socket = wakeSocketRef.current;
     if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
-    recorderRef.current?.stream?.getTracks().forEach(track => track.stop());
+    const recordingAudio = recordingAudioRef.current;
+    if (recordingAudio) {
+      try { recordingAudio.worklet.disconnect(); } catch {}
+      try { recordingAudio.source.disconnect(); } catch {}
+      try { recordingAudio.mute.disconnect(); } catch {}
+      recordingAudio.stream.getTracks().forEach(track => track.stop());
+      recordingAudio.context.close().catch(() => {});
+    }
+    const recordingSocket = recordingSocketRef.current;
+    if (recordingSocket && recordingSocket.readyState < WebSocket.CLOSING) recordingSocket.close();
   }, []);
+
+  function releaseRecordingAudio() {
+    const resources = recordingAudioRef.current;
+    recordingAudioRef.current = null;
+    if (resources) {
+      try { resources.worklet.disconnect(); } catch {}
+      try { resources.source.disconnect(); } catch {}
+      try { resources.mute.disconnect(); } catch {}
+      resources.stream.getTracks().forEach(track => track.stop());
+      resources.context.close().catch(() => {});
+    }
+    const socket = recordingSocketRef.current;
+    recordingSocketRef.current = null;
+    recordingReadyRef.current = false;
+    if (socket && socket.readyState < WebSocket.CLOSING) socket.close();
+  }
 
   async function toggleRecording() {
     if (recording) {
-      recorderRef.current?.stop();
       setRecording(false);
+      setStatus("Finishing live transcription…");
+      const socket = recordingSocketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ event: "stop" }));
+      } else {
+        releaseRecordingAudio();
+        setStatus("Live transcription stopped");
+      }
       return;
     }
-    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setStatus("Audio recording is not supported in this browser.");
+    if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext || !window.WebSocket) {
+      setStatus("Live transcription requires a supported browser with microphone access.");
       return;
     }
+
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
-        audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+        audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true, autoGainControl: true }
       });
-      const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg"].find(type => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
-      recorderRef.current = recorder;
-      chunksRef.current = [];
-      recorder.ondataavailable = event => { if (event.data.size) chunksRef.current.push(event.data); };
-      recorder.onstop = async () => {
-        stream.getTracks().forEach(track => track.stop());
-        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || "audio/webm" });
-        if (!blob.size) return;
-        setStatus("Transcribing with AURA…");
-        const form = new FormData();
-        const extension = recorder.mimeType.includes("ogg") ? "ogg" : "webm";
-        form.append("file", blob, `aura-recording.${extension}`);
-        try {
-          const response = await fetch("/api/voice/transcribe", { method: "POST", body: form });
-          const data = await response.json();
-          if (!response.ok) throw new Error(data.detail || "Transcription failed");
-          if (data.text?.trim()) onTranscript(data.text.trim());
-          setStatus(data.text?.trim() ? "Transcription added to message" : "No speech detected");
-        } catch (error) {
-          setStatus(error.message);
+      const context = new AudioContext();
+      await context.resume();
+      const source = context.createMediaStreamSource(stream);
+      await context.audioWorklet.addModule("/aura-mic-processor.js");
+      const worklet = new AudioWorkletNode(context, "aura-mic-processor", {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        channelCount: 1,
+        channelCountMode: "explicit",
+        outputChannelCount: [1],
+      });
+      const mute = context.createGain();
+      mute.gain.value = 0;
+      source.connect(worklet);
+      worklet.connect(mute);
+      mute.connect(context.destination);
+
+      const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${protocol}//${window.location.host}/api/voice/transcribe/stream`);
+      recordingAudioRef.current = { stream, context, source, worklet, mute };
+      recordingSocketRef.current = socket;
+      recordingBufferRef.current = new Float32Array(0);
+      recordingReadyRef.current = false;
+      setRecording(true);
+      setStatus("Connecting to live Whisper transcription…");
+      onTranscript("", { start: true });
+
+      socket.onopen = () => setStatus("Microphone connected. Preparing live transcription…");
+      socket.onmessage = event => {
+        let data;
+        try { data = JSON.parse(event.data); } catch { return; }
+        if (data.event === "ready") {
+          recordingReadyRef.current = true;
+          setStatus("Listening… live transcription");
+        } else if (data.event === "partial") {
+          if (data.text?.trim()) {
+            onTranscript(data.text.trim(), { final: false });
+            setStatus("Transcribing live…");
+          }
+        } else if (data.event === "final") {
+          if (data.text?.trim()) onTranscript(data.text.trim(), { final: true });
+          releaseRecordingAudio();
+          setStatus(data.text?.trim() ? "Live transcription added to message" : "No speech detected");
+        } else if (data.event === "error") {
+          releaseRecordingAudio();
+          setRecording(false);
+          setStatus(data.message || "Live transcription failed");
         }
       };
-      recorder.start();
-      setRecording(true);
-      setStatus("Recording… press stop when finished.");
+      socket.onerror = () => {
+        releaseRecordingAudio();
+        setRecording(false);
+        setStatus("Cannot connect to AURA live transcription.");
+      };
+      socket.onclose = () => {
+        if (recordingAudioRef.current) {
+          releaseRecordingAudio();
+          setRecording(false);
+        }
+      };
+
+      worklet.port.onmessage = audioEvent => {
+        if (!recordingReadyRef.current || socket.readyState !== WebSocket.OPEN) return;
+        const downsampled = downsampleTo16k(audioEvent.data, context.sampleRate);
+        const previous = recordingBufferRef.current;
+        const combined = new Float32Array(previous.length + downsampled.length);
+        combined.set(previous);
+        combined.set(downsampled, previous.length);
+        let offset = 0;
+        while (combined.length - offset >= FRAME_SAMPLES && socket.readyState === WebSocket.OPEN) {
+          socket.send(toPcm16(combined.subarray(offset, offset + FRAME_SAMPLES)).buffer);
+          offset += FRAME_SAMPLES;
+        }
+        recordingBufferRef.current = combined.slice(offset);
+      };
     } catch (error) {
+      releaseRecordingAudio();
+      setRecording(false);
       setStatus(error.name === "NotAllowedError" ? "Microphone permission was denied." : error.message);
     }
   }
@@ -248,8 +334,8 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     <div className="aura-voice-controls">
       <button type="button" className={recording ? "aura-voice-btn is-active" : "aura-voice-btn"}
         onClick={toggleRecording} disabled={disabled && !recording}
-        aria-label={recording ? "Stop recording" : "Record voice message"}
-        title={recording ? "Stop recording" : "Record voice message"}>
+        aria-label={recording ? "Stop live transcription" : "Start live transcription"}
+        title={recording ? "Stop live transcription" : "Start live transcription"}>
         {recording ? <Square size={16} /> : <Mic size={17} />}
       </button>
       <button type="button" className={wakeEnabled ? "aura-voice-btn is-active" : "aura-voice-btn"}
