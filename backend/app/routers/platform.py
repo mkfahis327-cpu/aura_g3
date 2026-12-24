@@ -30,6 +30,8 @@ class ProviderRequest(BaseModel):
     message:str=Field(min_length=1,max_length=10000)
 class SpeechRequest(BaseModel):
     text:str=Field(min_length=1,max_length=5000)
+class IPCameraRequest(BaseModel):
+    uri:str=Field(min_length=1,max_length=2048)
 
 @router.get("/system/capabilities")
 async def capabilities():
@@ -199,6 +201,45 @@ def vision_usb_stop():
     from backend.app.vision.usb_camera import usb_camera_manager
     result = usb_camera_manager.stop()
     record_event("vision.usb.stop", {})
+    return result
+
+
+@router.get("/vision/ip/status")
+def vision_ip_status():
+    from backend.app.vision.ip_camera import ip_camera_manager
+    return ip_camera_manager.status()
+
+
+@router.post("/vision/ip/start")
+def vision_ip_start(body: IPCameraRequest):
+    settings = get_settings()
+    if "ip_camera" not in settings.vision_source_types:
+        raise HTTPException(403, "IP camera sources are disabled by AURA_VISION_ALLOWED_SOURCES.")
+    try:
+        from backend.app.vision.ip_camera import ip_camera_manager
+        result = ip_camera_manager.start(body.uri)
+        record_event("vision.ip.start", {"source_id": result["source_id"]})
+        return result
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+
+
+@router.get("/vision/ip/frame")
+def vision_ip_frame():
+    try:
+        from backend.app.vision.ip_camera import ip_camera_manager
+        return ip_camera_manager.read_frame()
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc))
+
+
+@router.post("/vision/ip/stop")
+def vision_ip_stop():
+    from backend.app.vision.ip_camera import ip_camera_manager
+    result = ip_camera_manager.stop()
+    record_event("vision.ip.stop", {})
     return result
 
 
