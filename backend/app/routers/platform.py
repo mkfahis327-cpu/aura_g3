@@ -163,6 +163,45 @@ async def vision_ingest_video(file: UploadFile = File(...)):
         Path(path).unlink(missing_ok=True)
 
 
+@router.get("/vision/usb/status")
+def vision_usb_status():
+    from backend.app.vision.usb_camera import usb_camera_manager
+    return usb_camera_manager.status()
+
+
+@router.post("/vision/usb/start")
+def vision_usb_start(camera_index: int = 0):
+    if camera_index < 0:
+        raise HTTPException(422, "camera_index must be zero or greater.")
+    settings = get_settings()
+    if "usb_camera" not in settings.vision_source_types:
+        raise HTTPException(403, "USB camera sources are disabled by AURA_VISION_ALLOWED_SOURCES.")
+    try:
+        from backend.app.vision.usb_camera import usb_camera_manager
+        result = usb_camera_manager.start(camera_index)
+        record_event("vision.usb.start", {"camera_index": camera_index})
+        return result
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+
+
+@router.get("/vision/usb/frame")
+def vision_usb_frame():
+    try:
+        from backend.app.vision.usb_camera import usb_camera_manager
+        return usb_camera_manager.read_frame()
+    except RuntimeError as exc:
+        raise HTTPException(409, str(exc))
+
+
+@router.post("/vision/usb/stop")
+def vision_usb_stop():
+    from backend.app.vision.usb_camera import usb_camera_manager
+    result = usb_camera_manager.stop()
+    record_event("vision.usb.stop", {})
+    return result
+
+
 @router.get("/voice/commands")
 async def voice_commands():
     """Return configurable voice command phrases from the backend environment."""
