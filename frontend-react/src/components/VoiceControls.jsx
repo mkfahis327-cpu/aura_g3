@@ -43,9 +43,15 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
   const [wakeEnabled, setWakeEnabled] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [status, setStatus] = useState("");
+  const speechAudioRef = useRef(null);
+  const speechUrlRef = useRef(null);
+  const speechAbortRef = useRef(null);
 
   useEffect(() => () => {
     wakeEnabledRef.current = false;
+    speechAbortRef.current?.abort();
+    if (speechAudioRef.current) speechAudioRef.current.pause();
+    if (speechUrlRef.current) URL.revokeObjectURL(speechUrlRef.current);
     const resources = wakeAudioRef.current;
     if (resources) {
       try { resources.worklet.disconnect(); } catch {}
@@ -304,29 +310,83 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     }
   }
 
+  function stopSpeaking() {
+    speechAbortRef.current?.abort();
+    speechAbortRef.current = null;
+    const audio = speechAudioRef.current;
+    speechAudioRef.current = null;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    if (speechUrlRef.current) {
+      URL.revokeObjectURL(speechUrlRef.current);
+      speechUrlRef.current = null;
+    }
+    setSpeaking(false);
+    setStatus("");
+  }
+
+  function stopVoice() {
+    if (wakeEnabledRef.current) stopWakeWord();
+    if (recording) {
+      setRecording(false);
+      setStatus("Finishing live transcription…");
+      const socket = recordingSocketRef.current;
+      if (socket?.readyState === WebSocket.OPEN) {
+        socket.send(JSON.stringify({ event: "stop" }));
+      } else {
+        releaseRecordingAudio();
+        setStatus("Voice listening stopped");
+      }
+    } else if (wakeEnabledRef.current) {
+      setStatus("Voice listening stopped");
+    } else {
+      setStatus("Voice listening is already stopped");
+    }
+  }
+
   async function speakLatest() {
-    if (!latestAssistantText.trim() || speaking) return;
+    if (speaking) {
+      stopSpeaking();
+      return;
+    }
+    if (!latestAssistantText.trim()) return;
+    const controller = new AbortController();
+    speechAbortRef.current = controller;
     setSpeaking(true);
     setStatus("Generating spoken response…");
     try {
       const response = await fetch("/api/voice/speak", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: latestAssistantText.slice(0, 5000) })
+        body: JSON.stringify({ text: latestAssistantText.slice(0, 5000) }),
+        signal: controller.signal
       });
       if (!response.ok) {
         const data = await response.json().catch(() => ({}));
         throw new Error(data.detail || "Text-to-speech failed");
       }
       const url = URL.createObjectURL(await response.blob());
+      if (controller.signal.aborted) {
+        URL.revokeObjectURL(url);
+        return;
+      }
+      speechUrlRef.current = url;
       const audio = new Audio(url);
-      audio.onended = () => { URL.revokeObjectURL(url); setSpeaking(false); setStatus(""); };
-      audio.onerror = () => { URL.revokeObjectURL(url); setSpeaking(false); setStatus("Audio playback failed"); };
+      speechAudioRef.current = audio;
+      audio.onended = () => stopSpeaking();
+      audio.onerror = () => {
+        stopSpeaking();
+        setStatus("Audio playback failed");
+      };
       await audio.play();
-      setStatus("Speaking…");
+      if (!controller.signal.aborted) setStatus("Speaking…");
     } catch (error) {
-      setSpeaking(false);
-      setStatus(error.message);
+      if (error.name !== "AbortError") {
+        setSpeaking(false);
+        setStatus(error.message);
+      }
     }
   }
 
@@ -343,9 +403,15 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
         title={wakeEnabled ? "Disable Hey Jarvis" : "Enable Hey Jarvis"}>
         {wakeEnabled ? <Radio size={17} /> : <MicOff size={17} />}
       </button>
-      <button type="button" className="aura-voice-btn" onClick={speakLatest}
-        disabled={!latestAssistantText.trim() || speaking}
-        aria-label="Read latest AURA response aloud" title="Read latest response aloud">
+      <button type="button" className="aura-voice-btn aura-voice-stop"
+        onClick={stopVoice} disabled={!recording && !wakeEnabled}
+        aria-label="Stop voice listening" title="Stop voice listening">
+        <Square size={15} />
+      </button>
+      <button type="button" className={speaking ? "aura-voice-btn is-active" : "aura-voice-btn"} onClick={speakLatest}
+        disabled={!latestAssistantText.trim()}
+        aria-label={speaking ? "Stop reading AURA response" : "Read latest AURA response aloud"}
+        title={speaking ? "Stop reading" : "Read latest response aloud"}>
         {speaking ? <VolumeX size={17} /> : <Volume2 size={17} />}
       </button>
       {status && <span className="aura-voice-status" role="status">{status}</span>}
