@@ -54,7 +54,7 @@ AURA means **Autonomous Understanding, Reasoning and Action**. The master roadma
 ## Current cross-phase foundations
 
 - Phase 2: optional local Whisper STT and pyttsx3 TTS adapters; browser microphone capture and voice playback UI are not complete.
-- Phase 3: image upload validation and optional OpenCV inspection; object detection/tracking models and live camera UI are not complete.
+- Phase 3: vision architecture and source/task contracts documented in [the Phase 3 design](PHASE_3_COMPUTER_VISION.md); uploaded-image inspection exists, while live camera adapters, object detection/tracking models and live vision UI are not complete.
 - Phase 4: persistent world entity records; Three.js viewer, calibration and spatial fusion are not complete.
 - Phase 5: Webots configuration/status boundary; controller bridge, bounded simulation commands and emergency stop are not complete.
 - Phase 6: specialist registry and approval-gated coordinator; full multi-agent task execution is not complete.
