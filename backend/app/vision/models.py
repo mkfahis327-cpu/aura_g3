@@ -40,8 +40,6 @@ class ObservationStatus(str, Enum):
 class VisionSource(BaseModel):
     """A configured input source; this model never opens a device."""
 
-    model_config = ConfigDict(use_enum_values=True)
-
     source_id: str = Field(min_length=1, max_length=100)
     source_type: VisionSourceType
     state: VisionSourceState = VisionSourceState.DISCONNECTED
