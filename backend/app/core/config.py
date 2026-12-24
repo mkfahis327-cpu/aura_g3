@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 ROOT_DIR = Path(__file__).resolve().parents[3]
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="AURA_", extra="ignore")
+    model_config = SettingsConfigDict(env_file=ROOT_DIR / ".env", env_prefix="AURA_", extra="ignore")
     ollama_url: str = "http://127.0.0.1:11434"
     default_model: str = "llama3.2:3b"
     database_path: str = "./data/aura.db"
