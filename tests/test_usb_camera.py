@@ -76,6 +76,9 @@ def test_failed_camera_open_releases_device(monkeypatch):
     fake = FakeCV2()
     fake.capture = FakeCapture(0)
     fake.capture.isOpened = lambda: False
+    # Ensure VideoCapture returns the deliberately failing handle so the test
+    # verifies release() on the exact object created by the manager.
+    monkeypatch.setattr(fake, "VideoCapture", lambda index: fake.capture)
     monkeypatch.setitem(sys.modules, "cv2", fake)
     monkeypatch.setattr(
         "backend.app.vision.usb_camera.get_settings",
