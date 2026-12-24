@@ -113,8 +113,11 @@ export default function VoiceControls({ onTranscript, latestAssistantText = "", 
     if (!spoken) return "";
     const commands = commandConfigRef.current;
     for (const key of ["stop_read", "read_aloud", "sleep", "stop"]) {
-      const phrase = normalizeVoiceCommand(commands[key]);
-      if (phrase && (spoken === phrase || spoken.endsWith(" " + phrase))) return key;
+      const configured = normalizeVoiceCommand(commands[key]);
+      const aliases = key === "read_aloud"
+        ? [configured, "jarvis red allowed", "jarvis red aloud", "jarvis read allowed"]
+        : [configured];
+      if (aliases.some(phrase => phrase && (spoken === phrase || spoken.endsWith(" " + phrase)))) return key;
     }
     return "";
   }
