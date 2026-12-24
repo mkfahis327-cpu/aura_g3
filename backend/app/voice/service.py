@@ -18,6 +18,27 @@ class VoiceService:
         compute_type = os.getenv("AURA_WHISPER_COMPUTE_TYPE", "int8")
         return WhisperModel(model_size, device=device, compute_type=compute_type)
 
+    def transcribe_samples(self, samples) -> str:
+        """Transcribe in-memory mono float32 PCM audio sampled at 16 kHz."""
+        import numpy as np
+
+        audio = np.asarray(samples, dtype=np.float32)
+        if audio.size < 16000:
+            return ""
+        model_size = os.getenv("AURA_WHISPER_MODEL", "small")
+        language = os.getenv("AURA_WHISPER_LANGUAGE") or None
+        model = self._whisper_model(model_size)
+        segments, _ = model.transcribe(
+            audio,
+            language=language,
+            beam_size=5,
+            best_of=5,
+            vad_filter=True,
+            condition_on_previous_text=False,
+            temperature=0,
+        )
+        return " ".join(segment.text.strip() for segment in segments).strip()
+
     def transcribe(self, audio_path: str) -> str:
         # "small" is a useful accuracy/speed balance for CPU-only systems.
         model_size = os.getenv("AURA_WHISPER_MODEL", "small")
