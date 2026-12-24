@@ -39,3 +39,9 @@
 
 .aura-voice-stop:not(:disabled) { color: #fff; }
 .aura-voice-stop:disabled { opacity: .28; }
+
+.aura-voice-menu-wrap { position: relative; }
+.aura-voice-menu { position: absolute; z-index: 30; right: 0; bottom: calc(100% + 9px); width: 225px; padding: 5px; border: 1px solid var(--border-color, #383b46); border-radius: 12px; background: var(--surface-secondary, #242731); box-shadow: 0 12px 32px rgba(0,0,0,.28); }
+.aura-voice-menu button { width: 100%; min-height: 38px; display: flex; align-items: center; gap: 9px; padding: 8px 10px; border: 0; border-radius: 8px; color: var(--text-primary, #e8eaf0); background: transparent; text-align: left; font: inherit; font-size: 12px; cursor: pointer; }
+.aura-voice-menu button:hover:not(:disabled) { background: var(--surface-hover, #343846); }
+.aura-voice-menu button:disabled { opacity: .4; cursor: not-allowed; }
