@@ -116,7 +116,6 @@ async def voice_commands():
         "sleep": settings.voice_command_sleep.strip(),
         "stop": settings.voice_command_stop.strip(),
         "read_aloud": settings.voice_command_read_aloud.strip(),
-        "stop_read": settings.voice_command_stop_read.strip(),
     }
 
 
