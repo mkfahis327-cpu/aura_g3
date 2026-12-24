@@ -18,7 +18,7 @@ This repository contains a working Phase 1 chat foundation plus extensible platf
 
 ## Phase 3 Computer Vision & Visual Intelligence
 
-The perception architecture, source/task contracts, privacy boundaries and 15-step implementation sequence are documented in [Phase 3 computer vision architecture](docs/PHASE_3_COMPUTER_VISION.md). The current API supports uploaded-image inspection with optional OpenCV; live cameras and object detection are not yet implemented.
+The perception architecture, source/task contracts, privacy boundaries and 15-step implementation sequence are documented in [Phase 3 computer vision architecture](docs/PHASE_3_COMPUTER_VISION.md). Typed source/frame/detection/observation models and validation tests are documented in [Phase 3 Step 2](docs/PHASE_3_STEP_2_VISION_MODELS.md). The current API supports uploaded-image inspection with optional OpenCV; live cameras and object detection are not yet implemented.
 
 ## Phase 2 Voice Intelligence
 
