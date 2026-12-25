@@ -182,7 +182,7 @@ class ONNXObjectDetector:
                     raise RuntimeError(f"Unsupported YOLO output rank: {rows.ndim}.")
 
                 class_count = len(self._labels)
-                if rows.shape[0] in (4 + class_count, 5 + class_count) and rows.shape[1] > rows.shape[0]:
+                if rows.shape[0] in (4 + class_count, 5 + class_count) and rows.shape[1] not in (4 + class_count, 5 + class_count):
                     rows = rows.T
                 if rows.shape[1] == 4 + class_count:
                     # YOLOv8: [cx, cy, width, height, class scores...]
