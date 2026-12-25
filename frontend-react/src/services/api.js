@@ -134,3 +134,26 @@ export async function getVisionSourceStatus(source) {
   const path = source === "usb" ? "/api/vision/usb/status" : "/api/vision/ip/status";
   return (await request(path)).json();
 }
+
+
+// Real-time object detection controls and frame submission.
+export async function startVisionDetection() {
+  return (await request("/api/vision/realtime/start", {method:"POST"})).json();
+}
+export async function submitVisionDetectionFrame(jpegBase64) {
+  const binary = atob(jpegBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const form = new FormData();
+  form.append("file", new Blob([bytes], {type:"image/jpeg"}), "camera-frame.jpg");
+  return (await request("/api/vision/realtime/frame", {method:"POST", body:form})).json();
+}
+export async function getLatestVisionDetection() {
+  return (await request("/api/vision/realtime/latest")).json();
+}
+export async function getVisionDetectionStatus() {
+  return (await request("/api/vision/realtime/status")).json();
+}
+export async function stopVisionDetection() {
+  return (await request("/api/vision/realtime/stop", {method:"POST"})).json();
+}
