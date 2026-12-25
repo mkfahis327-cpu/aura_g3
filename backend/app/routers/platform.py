@@ -167,6 +167,62 @@ async def vision_detect_image(file: UploadFile = File(...)):
         raise HTTPException(422, str(exc))
 
 
+
+@router.post("/vision/realtime/start")
+def vision_realtime_start():
+    from backend.app.vision.realtime import realtime_detection_manager
+    result = realtime_detection_manager.start()
+    record_event("vision.realtime.start", {})
+    return result
+
+
+@router.get("/vision/realtime/status")
+def vision_realtime_status():
+    from backend.app.vision.realtime import realtime_detection_manager
+    return realtime_detection_manager.status()
+
+
+@router.post("/vision/realtime/frame")
+async def vision_realtime_frame(file: UploadFile = File(...)):
+    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(415, "Upload a JPEG, PNG or WebP image.")
+    settings = get_settings()
+    if "upload" not in settings.vision_source_types:
+        raise HTTPException(403, "Uploaded image sources are disabled by AURA_VISION_ALLOWED_SOURCES.")
+    data = await file.read(settings.vision_max_upload_bytes + 1)
+    if not data:
+        raise HTTPException(400, "The uploaded image is empty.")
+    if len(data) > settings.vision_max_upload_bytes:
+        raise HTTPException(413, f"Image exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
+    try:
+        from backend.app.vision.service import normalize_image
+        from backend.app.vision.realtime import realtime_detection_manager
+        frame_result = normalize_image(data, source_id="realtime-upload")
+        result = realtime_detection_manager.submit(frame_result["frame"])
+        record_event("vision.realtime.submit", {"sequence": result["sequence"]})
+        return result
+    except RuntimeError as exc:
+        raise HTTPException(409 if "not running" in str(exc) else 503, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+@router.get("/vision/realtime/latest")
+def vision_realtime_latest():
+    from backend.app.vision.realtime import realtime_detection_manager
+    result = realtime_detection_manager.latest()
+    if result is None:
+        raise HTTPException(404, "No real-time inference result is available yet.")
+    return result
+
+
+@router.post("/vision/realtime/stop")
+def vision_realtime_stop():
+    from backend.app.vision.realtime import realtime_detection_manager
+    result = realtime_detection_manager.stop()
+    record_event("vision.realtime.stop", {})
+    return result
+
 @router.post("/vision/ingest/video")
 async def vision_ingest_video(file: UploadFile = File(...)):
     allowed = {"video/mp4", "video/webm", "video/quicktime", "video/x-msvideo", "video/avi"}
