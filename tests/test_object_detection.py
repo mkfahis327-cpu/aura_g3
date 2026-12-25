@@ -83,6 +83,21 @@ def test_yolov8_onnx_inference_returns_normalized_detection(tmp_path, monkeypatc
     assert session.last_tensor.shape == (1, 3, 64, 64)
 
 
+def test_yolov5_nhwc_input_layout_is_preprocessed_correctly(tmp_path, monkeypatch):
+    output = np.zeros((1, 1, 85), dtype=np.float32)
+    output[0, 0, :5] = [32, 32, 20, 20, 0.5]
+    output[0, 0, 5] = 0.8
+    session = FakeSession(output, shape=(1, 64, 64, 3))
+    _settings(tmp_path, monkeypatch)
+    monkeypatch.setitem(sys.modules, "onnxruntime", _onnx_module(session))
+    monkeypatch.setitem(sys.modules, "cv2", FakeCV2())
+
+    result = ONNXObjectDetector().detect_frame(_frame())
+
+    assert len(result.detections) == 1
+    assert session.last_tensor.shape == (1, 64, 64, 3)
+
+
 def test_yolov5_onnx_applies_objectness_to_class_score(tmp_path, monkeypatch):
     output = np.zeros((1, 1, 85), dtype=np.float32)
     output[0, 0, :5] = [32, 32, 20, 20, 0.5]
