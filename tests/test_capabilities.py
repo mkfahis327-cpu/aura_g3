@@ -10,6 +10,8 @@ def test_runtime_capability_context_reports_missing_live_integrations(monkeypatc
     monkeypatch.delenv("WEBOTS_HOME", raising=False)
     monkeypatch.delenv("AURA_WEBOTS_URL", raising=False)
     monkeypatch.delenv("AURA_DEVICE_TOKEN", raising=False)
+    # Local developer .env configuration must not leak into the default-state test.
+    monkeypatch.delenv("AURA_VISION_DETECTOR_MODEL", raising=False)
     monkeypatch.setattr(capabilities, "get_settings", lambda: Settings(_env_file=None))
     monkeypatch.setattr(capabilities.provider_manager, "availability", lambda: _available())
     monkeypatch.setattr(capabilities.provider_manager, "available_names", lambda: ["ollama"])
