@@ -20,7 +20,7 @@ def test_runtime_capability_context_reports_missing_live_integrations(monkeypatc
     assert result["ai"]["providers"] == {"ollama": True}
     assert result["vision"]["live_webcam"] == "requires_opencv_python"
     assert result["vision"]["camera_connection"] == "not_checked_no_live_camera_integration"
-    assert result["vision"]["object_detection"] == "not_implemented"
+    assert result["vision"]["object_detection"] == "model_not_configured"
     assert result["vision"]["packages"] == {"opencv": "missing", "onnxruntime": "missing"}
     assert result["vision"]["detector_model"]["status"] == "not_configured"
     assert result["vision"]["configuration"]["capture_width"] == 640
