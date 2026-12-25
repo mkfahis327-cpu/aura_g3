@@ -163,3 +163,31 @@ def test_detector_status_does_not_load_model(tmp_path, monkeypatch):
     assert status["configured"] is True
     assert status["model_file_present"] is True
     assert status["loaded"] is False
+
+
+
+def test_yolov5_three_scale_raw_nhwc_outputs_are_decoded(tmp_path, monkeypatch):
+    # Simulate raw YOLOv5 heads at strides 8, 16 and 32 for a 640px input.
+    # One strong person candidate is placed at the center of the 80x80 head.
+    heads = [
+        np.full((1, 80, 80, 255), -20.0, dtype=np.float32),
+        np.full((1, 40, 40, 255), -20.0, dtype=np.float32),
+        np.full((1, 20, 20, 255), -20.0, dtype=np.float32),
+    ]
+    candidate = heads[0].reshape(1, 80, 80, 3, 85)
+    candidate[0, 40, 40, 0, :5] = [0.0, 0.0, 0.0, 0.0, 10.0]
+    candidate[0, 40, 40, 0, 5] = 10.0
+    session = FakeSession(heads[0], shape=(1, 640, 640, 3))
+    session.run = lambda _names, _inputs: heads
+    _settings(tmp_path, monkeypatch, vision_detector_input_size=640)
+    monkeypatch.setitem(sys.modules, "onnxruntime", _onnx_module(session))
+    monkeypatch.setitem(sys.modules, "cv2", FakeCV2())
+
+    result = ONNXObjectDetector().detect_frame(_frame())
+
+    assert len(result.detections) == 1
+    detection = result.detections[0]
+    assert detection.label == "person"
+    assert detection.confidence > 0.99
+    assert detection.bbox.x1 == pytest.approx(0.475, abs=0.02)
+    assert detection.bbox.x2 == pytest.approx(0.525, abs=0.02)
