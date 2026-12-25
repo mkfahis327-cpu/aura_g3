@@ -98,7 +98,7 @@ Failures transition to `error`; a stop request must release the underlying devic
 - `POST /api/vision/inspect` accepts JPEG, PNG or WebP images (10 MB limit).
 - `backend/app/vision/service.py` uses optional OpenCV to validate/read an image and report dimensions.
 - The current inspection response deliberately reports no detector and no objects.
-- Live webcam capture, IP camera sessions, object detection and React live vision are not implemented yet.
+- USB webcam and IP/RTSP camera sessions support explicit start/status/frame/stop lifecycle. Local ONNX object detection is implemented for compatible raw YOLOv5/YOLOv8 exports; continuous camera inference and React live vision remain later steps.
 - Runtime capability reporting must continue to distinguish installed libraries from actual camera connectivity and implemented features.
 
 ## Implementation order and verification
