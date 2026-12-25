@@ -32,6 +32,7 @@ COCO_LABELS = [
 
 
 def _iou(box, boxes):
+    import numpy as np
     x1 = np.maximum(box[0], boxes[:, 0])
     y1 = np.maximum(box[1], boxes[:, 1])
     x2 = np.minimum(box[2], boxes[:, 2])
@@ -44,6 +45,7 @@ def _iou(box, boxes):
 
 def _class_aware_nms(boxes, scores, classes,
                      threshold: float, limit: int) -> list[int]:
+    import numpy as np
     kept: list[int] = []
     for class_id in np.unique(classes):
         candidates = np.where(classes == class_id)[0]
