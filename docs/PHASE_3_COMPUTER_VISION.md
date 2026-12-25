@@ -86,8 +86,8 @@ Failures transition to `error`; a stop request must release the underlying devic
 | 7 | Local object detection adapter and configurable model loading | Verified with YOLOv8n ONNX |
 | 8 | Real-time detection API with bounded queues and backpressure | Verified |
 | 9 | Object tracking and stable per-session track identifiers | Verified with real-time YOLOv8n inference and session-scoped track ID |
-| 10 | React camera selection, preview and capture controls | Implemented; local verification pending |
-| 11 | React live detection overlays and confidence display | Planned |
+| 10 | React camera selection, preview and capture controls | Verified by user in the React workspace |
+| 11 | React live detection overlays and confidence display | Implemented; local verification pending |
 | 12 | Face detection with privacy controls; recognition remains opt-in | Planned |
 | 13 | Pose and gesture recognition adapter | Planned |
 | 14 | Scene summaries and controlled integration with chat/world entities | Planned |
@@ -172,3 +172,20 @@ Verification to run locally:
 pytest -q tests/test_vision_tracking.py tests/test_vision_realtime.py
 pytest -q
 ```
+
+
+### Step 11 — React live detection overlays and confidence display
+
+The React Vision Workspace now has a separate opt-in object-detection control. While detection is active, camera frames are submitted to the existing bounded real-time inference queue. The UI renders normalized YOLO bounding boxes over the matching camera frame, including class labels, confidence percentages and session-scoped track IDs. It also reports the latest object count, inference duration and observed detection update rate.
+
+Detection does not start automatically with the camera. Stopping the camera also stops the real-time inference worker. Raw camera frames are submitted for inference but are not persisted by this UI workflow.
+
+Local verification:
+
+```powershell
+cd D:\project\aura_g3\frontend-react
+npm test
+npm run build
+``
+
+Then start the backend and React frontend, connect an IP/USB camera, and explicitly click **Start detection**. Confirm boxes and labels follow objects in the preview, then stop detection and the camera.
