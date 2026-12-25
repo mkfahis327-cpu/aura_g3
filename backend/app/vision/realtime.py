@@ -27,12 +27,16 @@ class RealtimeDetectionManager:
         self._last_error: str | None = None
         self._latest: dict | None = None
         self._results: deque[dict] = deque(maxlen=20)
+        from backend.app.vision.tracking import ObjectTracker
+        self._tracker = ObjectTracker()
 
     def start(self) -> dict:
         with self._lock:
             if self._running:
                 return self.status()
             self._stop_event.clear()
+            self._tracker.reset()
+            self._latest = None
             self._running = True
             self._worker = threading.Thread(target=self._run, name="aura-vision-inference", daemon=True)
             self._worker.start()
@@ -71,6 +75,8 @@ class RealtimeDetectionManager:
                     from backend.app.vision.object_detection import object_detector
                     detector = object_detector
                 observation = detector.detect_frame(frame)
+                tracked_detections = self._tracker.update(observation.detections)
+                observation = observation.model_copy(update={"detections": tracked_detections})
                 payload = observation.model_dump(mode="json")
                 payload["sequence"] = sequence
                 with self._lock:
@@ -101,6 +107,7 @@ class RealtimeDetectionManager:
                 "processed_frames": self._processed,
                 "dropped_frames": self._dropped,
                 "last_error": self._last_error,
+                "tracking": self._tracker.status(),
             }
 
     def stop(self, timeout: float = 5.0) -> dict:
@@ -115,6 +122,7 @@ class RealtimeDetectionManager:
             else:
                 self._running = False
                 self._worker = None
+                self._tracker.reset()
         return self.status()
 
 
