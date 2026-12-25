@@ -153,7 +153,10 @@ class ONNXObjectDetector:
         with self._lock:
             try:
                 self._ensure_loaded()
-                import cv2
+                try:
+                    import cv2
+                except ImportError as exc:
+                    raise RuntimeError("Install opencv-python to decode and preprocess detector frames.") from exc
                 image = cv2.imdecode(np.frombuffer(frame.data, dtype=np.uint8), cv2.IMREAD_COLOR)
                 if image is None:
                     raise ValueError("The frame does not contain a readable image.")
