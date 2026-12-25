@@ -8,6 +8,7 @@ import {
   Database,
   Activity,
   Globe,
+  Camera,
   PanelLeftClose,
 } from "lucide-react";
 import DotMatrixPulse from "./DotMatrixPulse";
@@ -159,6 +160,15 @@ function Sidebar({
           >
             <Database size={15} />
             <span>Memory Vault</span>
+          </button>
+
+          <button
+            type="button"
+            className={`gpt-nav-link ${activeTab === "vision" ? "is-active" : ""}`}
+            onClick={() => onTabChange("vision")}
+          >
+            <Camera size={15} />
+            <span>Vision</span>
           </button>
 
           <button
