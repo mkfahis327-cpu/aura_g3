@@ -189,5 +189,6 @@ def test_yolov5_three_scale_raw_nhwc_outputs_are_decoded(tmp_path, monkeypatch):
     detection = result.detections[0]
     assert detection.label == "person"
     assert detection.confidence > 0.99
-    assert detection.bbox.x1 == pytest.approx(0.475, abs=0.02)
-    assert detection.bbox.x2 == pytest.approx(0.525, abs=0.02)
+    # The decoded grid-cell center maps to x=324/640 in the letterboxed input.
+    assert detection.bbox.x1 == pytest.approx(0.4984375, abs=0.002)
+    assert detection.bbox.x2 == pytest.approx(0.5140625, abs=0.002)
