@@ -31,6 +31,72 @@ COCO_LABELS = [
 ]
 
 
+
+# Standard YOLOv5 anchor groups for the three detection scales (640px input).
+_YOLOV5_ANCHORS = {
+    8: ((10.0, 13.0), (16.0, 30.0), (33.0, 23.0)),
+    16: ((30.0, 61.0), (62.0, 45.0), (59.0, 119.0)),
+    32: ((116.0, 90.0), (156.0, 198.0), (373.0, 326.0)),
+}
+
+
+def _sigmoid(values):
+    import numpy as np
+    values = np.asarray(values, dtype=np.float32)
+    # Clip logits to avoid overflow for unusual quantized exports.
+    values = np.clip(values, -80.0, 80.0)
+    return 1.0 / (1.0 + np.exp(-values))
+
+
+def _decode_yolov5_raw_outputs(outputs, input_width: int, input_height: int, class_count: int):
+    """Decode YOLOv5 raw detection heads shaped [1,H,W,3*(5+C)] or NCHW."""
+    import numpy as np
+
+    decoded = []
+    expected_channels = 3 * (5 + class_count)
+    for output in outputs:
+        head = np.asarray(output, dtype=np.float32)
+        if head.ndim != 4 or head.shape[0] != 1:
+            raise RuntimeError(f"Unsupported YOLOv5 head shape {head.shape}; expected batch-one rank-4 output.")
+        if head.shape[-1] == expected_channels:
+            # NHWC: [1, grid_h, grid_w, anchors * attributes]
+            grid_h, grid_w = head.shape[1], head.shape[2]
+            head = head.reshape(1, grid_h, grid_w, 3, 5 + class_count)[0]
+        elif head.shape[1] == expected_channels:
+            # NCHW: [1, anchors * attributes, grid_h, grid_w]
+            grid_h, grid_w = head.shape[2], head.shape[3]
+            head = head.transpose(0, 2, 3, 1).reshape(1, grid_h, grid_w, 3, 5 + class_count)[0]
+        else:
+            raise RuntimeError(
+                f"Unsupported YOLOv5 head shape {head.shape}; expected {expected_channels} channels."
+            )
+
+        stride_x = input_width / grid_w
+        stride_y = input_height / grid_h
+        stride = int(round((stride_x + stride_y) / 2))
+        anchors = _YOLOV5_ANCHORS.get(stride)
+        if anchors is None:
+            raise RuntimeError(
+                f"Unsupported YOLOv5 detection grid {grid_w}x{grid_h} for "
+                f"{input_width}x{input_height} input."
+            )
+        y_grid, x_grid = np.meshgrid(np.arange(grid_h), np.arange(grid_w), indexing="ij")
+        grid = np.stack((x_grid, y_grid), axis=-1).astype(np.float32)[:, :, None, :]
+        anchor_array = np.asarray(anchors, dtype=np.float32).reshape(1, 1, 3, 2)
+
+        probabilities = _sigmoid(head)
+        centers = (probabilities[..., 0:2] * 2.0 - 0.5 + grid)
+        centers[..., 0] *= stride_x
+        centers[..., 1] *= stride_y
+        sizes = (probabilities[..., 2:4] * 2.0) ** 2 * anchor_array
+        objectness = probabilities[..., 4:5]
+        class_scores = probabilities[..., 5:]
+        decoded.append(np.concatenate((centers, sizes, objectness, class_scores), axis=-1).reshape(-1, 5 + class_count))
+
+    if not decoded:
+        raise RuntimeError("The ONNX detector returned no YOLOv5 detection heads.")
+    return np.concatenate(decoded, axis=0)
+
 def _iou(box, boxes):
     import numpy as np
     x1 = np.maximum(box[0], boxes[:, 0])
@@ -200,13 +266,21 @@ class ONNXObjectDetector:
                 outputs = self._session.run(None, {self._input_name: tensor})
                 if not outputs:
                     raise RuntimeError("The ONNX detector returned no output tensors.")
-                rows = np.asarray(outputs[0])
-                if rows.ndim == 3:
-                    rows = rows[0]
-                if rows.ndim != 2:
-                    raise RuntimeError(f"Unsupported YOLO output rank: {rows.ndim}.")
-
                 class_count = len(self._labels)
+                first_output = np.asarray(outputs[0])
+                if first_output.ndim == 4:
+                    # Raw YOLOv5 exports expose three independent detection heads
+                    # (80x80, 40x40, 20x20 for a 640px input).
+                    rows = _decode_yolov5_raw_outputs(
+                        outputs, self._input_width, self._input_height, class_count
+                    )
+                else:
+                    rows = first_output
+                    if rows.ndim == 3:
+                        rows = rows[0]
+                    if rows.ndim != 2:
+                        raise RuntimeError(f"Unsupported YOLO output rank: {rows.ndim}.")
+
                 if rows.shape[0] in (4 + class_count, 5 + class_count) and rows.shape[1] not in (4 + class_count, 5 + class_count):
                     rows = rows.T
                 if rows.shape[1] == 4 + class_count:
@@ -223,8 +297,8 @@ class ONNXObjectDetector:
                     classes = class_scores.argmax(axis=1)
                 else:
                     raise RuntimeError(
-                        "Unsupported YOLO output shape. Export a raw YOLOv5/YOLOv8 ONNX model "
-                        "with COCO-80 outputs or provide a matching labels file."
+                        f"Unsupported YOLO output shape {rows.shape}. Expected decoded YOLOv5/YOLOv8 "
+                        "predictions or raw three-scale YOLOv5 heads with COCO-80 outputs."
                     )
 
                 settings = get_settings()
