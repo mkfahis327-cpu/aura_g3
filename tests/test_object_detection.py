@@ -83,6 +83,29 @@ def test_yolov8_onnx_inference_returns_normalized_detection(tmp_path, monkeypatc
     assert session.last_tensor.shape == (1, 3, 64, 64)
 
 
+def test_yolov8_normalized_coordinates_are_scaled_before_unletterboxing(tmp_path, monkeypatch):
+    # This export returns normalized cx, cy, width, height in [0, 1].
+    output = np.zeros((1, 84, 1), dtype=np.float32)
+    output[0, 0:4, 0] = [0.50, 0.50, 0.40, 0.40]
+    output[0, 4, 0] = 0.92
+    session = FakeSession(output)
+    _settings(tmp_path, monkeypatch)
+    monkeypatch.setitem(sys.modules, "onnxruntime", _onnx_module(session))
+    monkeypatch.setitem(sys.modules, "cv2", FakeCV2())
+
+    result = ONNXObjectDetector().detect_frame(_frame())
+
+    assert len(result.detections) == 1
+    detection = result.detections[0]
+    assert detection.label == "person"
+    assert detection.confidence == pytest.approx(0.92)
+    # 200x100 image is letterboxed into 64x64: scale=.32, vertical pad=16.
+    assert detection.bbox.x1 == pytest.approx(0.30)
+    assert detection.bbox.x2 == pytest.approx(0.70)
+    assert detection.bbox.y1 == pytest.approx(0.10)
+    assert detection.bbox.y2 == pytest.approx(0.90)
+
+
 def test_yolov5_nhwc_input_layout_is_preprocessed_correctly(tmp_path, monkeypatch):
     output = np.zeros((1, 1, 85), dtype=np.float32)
     output[0, 0, :5] = [32, 32, 20, 20, 0.5]
