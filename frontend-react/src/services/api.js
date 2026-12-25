@@ -109,3 +109,28 @@ export async function updateMemorySettings(settings) {
     body: JSON.stringify(settings),
   })).json();
 }
+
+
+// Vision source controls. Camera access is initiated only by an explicit user action.
+export async function startVisionSource(source, options = {}) {
+  if (source === "usb") {
+    const index = Number.isInteger(options.cameraIndex) ? options.cameraIndex : 0;
+    return (await request(`/api/vision/usb/start?camera_index=${index}`, {method:"POST"})).json();
+  }
+  return (await request("/api/vision/ip/start", {
+    method:"POST", headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({uri:options.uri || ""}),
+  })).json();
+}
+export async function getVisionFrame(source) {
+  const path = source === "usb" ? "/api/vision/usb/frame" : "/api/vision/ip/frame";
+  return (await request(path)).json();
+}
+export async function stopVisionSource(source) {
+  const path = source === "usb" ? "/api/vision/usb/stop" : "/api/vision/ip/stop";
+  return (await request(path,{method:"POST"})).json();
+}
+export async function getVisionSourceStatus(source) {
+  const path = source === "usb" ? "/api/vision/usb/status" : "/api/vision/ip/status";
+  return (await request(path)).json();
+}
