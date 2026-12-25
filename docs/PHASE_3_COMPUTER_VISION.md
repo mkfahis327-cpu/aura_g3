@@ -85,7 +85,7 @@ Failures transition to `error`; a stop request must release the underlying devic
 | 6 | IP/RTSP camera source adapter and connection diagnostics | Verified with Android IP Webcam |
 | 7 | Local object detection adapter and configurable model loading | Verified with YOLOv8n ONNX |
 | 8 | Real-time detection API with bounded queues and backpressure | Verified |
-| 9 | Object tracking and stable per-session track identifiers | Next |
+| 9 | Object tracking and stable per-session track identifiers | Implemented; verification pending |
 | 10 | React camera selection, preview and capture controls | Planned |
 | 11 | React live detection overlays and confidence display | Planned |
 | 12 | Face detection with privacy controls; recognition remains opt-in | Planned |
@@ -150,3 +150,25 @@ User-reported local verification on 2026-12-25:
 ### Step 9 — Object tracking
 
 Next deliverable: associate detections across sequential frames and assign stable track IDs within a source session. Tracking must tolerate short detection gaps, expire stale tracks, reset cleanly when a source session stops, and expose track metadata without claiming persistent identity across sessions.
+
+
+### Step 9 — Session-scoped object tracking
+
+AURA now has a class-aware IoU tracker for sequential detector observations. It assigns
+session-scoped track IDs, matches the best-overlap detections, tolerates configurable
+short gaps, expires stale tracks, and starts a fresh ID namespace when a tracking
+session resets. Track IDs are not persistent person identities.
+
+The real-time inference worker applies tracking to each completed detection result.
+The real-time status response includes tracking session/frame/active-track information.
+The tracker is reset when a new worker session starts and after it stops.
+
+Configuration defaults: IoU threshold 0.30 and maximum age 5 frames. The tracker
+accepts explicit values when instantiated for tests or future configuration wiring.
+
+Verification to run locally:
+
+```powershell
+pytest -q tests/test_vision_tracking.py tests/test_vision_realtime.py
+pytest -q
+```
