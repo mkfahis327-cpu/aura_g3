@@ -1,6 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff } from "lucide-react";
-import { getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource } from "../services/api";
+import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square } from "lucide-react";
+import {
+  getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource,
+  startVisionDetection, submitVisionDetectionFrame, getLatestVisionDetection,
+  getVisionDetectionStatus, stopVisionDetection,
+} from "../services/api";
 
 function VisionWorkspace({ backendOnline }) {
   const [source, setSource] = useState("ip");
@@ -8,14 +12,22 @@ function VisionWorkspace({ backendOnline }) {
   const [uri, setUri] = useState("http://");
   const [running, setRunning] = useState(false);
   const [connecting, setConnecting] = useState(false);
+  const [detectionRunning, setDetectionRunning] = useState(false);
+  const [detectionBusy, setDetectionBusy] = useState(false);
   const [frameUrl, setFrameUrl] = useState("");
   const [frameInfo, setFrameInfo] = useState(null);
+  const [detection, setDetection] = useState(null);
+  const [detectionFps, setDetectionFps] = useState(0);
   const [error, setError] = useState("");
   const [lastUpdated, setLastUpdated] = useState("");
   const pollRef = useRef(false);
   const timerRef = useRef(null);
   const sourceRef = useRef(source);
+  const detectionActiveRef = useRef(false);
+  const lastSequenceRef = useRef(null);
+  const lastDetectionAtRef = useRef(0);
   sourceRef.current = source;
+  detectionActiveRef.current = detectionRunning;
 
   const refreshFrame = useCallback(async () => {
     if (pollRef.current) return;
@@ -26,10 +38,33 @@ function VisionWorkspace({ backendOnline }) {
         setFrameUrl(`data:image/jpeg;base64,${result.jpeg_base64}`);
         setFrameInfo(result.frame || null);
         setLastUpdated(new Date().toLocaleTimeString());
+
+        if (detectionActiveRef.current) {
+          await submitVisionDetectionFrame(result.jpeg_base64);
+          // Inference is asynchronous; poll briefly for the result of this frame.
+          for (let attempt = 0; attempt < 4; attempt += 1) {
+            await new Promise((resolve) => window.setTimeout(resolve, 180));
+            try {
+              const latest = await getLatestVisionDetection();
+              if (latest.sequence !== lastSequenceRef.current) {
+                const now = Date.now();
+                if (lastDetectionAtRef.current) {
+                  setDetectionFps(Math.min(60, 1000 / Math.max(1, now - lastDetectionAtRef.current)));
+                }
+                lastDetectionAtRef.current = now;
+                lastSequenceRef.current = latest.sequence;
+                setDetection(latest);
+                break;
+              }
+            } catch (latestError) {
+              if (!String(latestError.message).includes("404")) throw latestError;
+            }
+          }
+        }
       }
       setError("");
     } catch (err) {
-      setError(err.message || "Unable to read a camera frame.");
+      setError(err.message || "Unable to read or process a camera frame.");
     } finally {
       pollRef.current = false;
     }
@@ -41,7 +76,7 @@ function VisionWorkspace({ backendOnline }) {
     const tick = async () => {
       if (cancelled) return;
       await refreshFrame();
-      if (!cancelled) timerRef.current = window.setTimeout(tick, 250);
+      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : 250);
     };
     tick();
     return () => {
@@ -58,6 +93,7 @@ function VisionWorkspace({ backendOnline }) {
     setConnecting(true);
     setError("");
     setFrameUrl("");
+    setDetection(null);
     try {
       await startVisionSource(source, {
         cameraIndex: Math.max(0, Number.parseInt(cameraIndex, 10) || 0),
@@ -72,13 +108,50 @@ function VisionWorkspace({ backendOnline }) {
     }
   }
 
+  async function handleStartDetection() {
+    setDetectionBusy(true);
+    setError("");
+    try {
+      await startVisionDetection();
+      lastSequenceRef.current = null;
+      lastDetectionAtRef.current = 0;
+      setDetectionFps(0);
+      setDetection(null);
+      setDetectionRunning(true);
+    } catch (err) {
+      setError(err.message || "Object detection could not be started.");
+    } finally {
+      setDetectionBusy(false);
+    }
+  }
+
+  async function handleStopDetection() {
+    setDetectionBusy(true);
+    try {
+      await stopVisionDetection();
+      setDetectionRunning(false);
+      setDetection(null);
+      setDetectionFps(0);
+    } catch (err) {
+      setError(err.message || "Object detection could not be stopped.");
+    } finally {
+      setDetectionBusy(false);
+    }
+  }
+
   async function handleStop() {
     setConnecting(true);
     try {
+      if (detectionRunning) {
+        await stopVisionDetection();
+        setDetectionRunning(false);
+        setDetection(null);
+      }
       await stopVisionSource(source);
       setRunning(false);
       setFrameUrl("");
       setFrameInfo(null);
+      setDetectionFps(0);
       setError("");
     } catch (err) {
       setError(err.message || "Camera could not be stopped.");
@@ -106,6 +179,11 @@ function VisionWorkspace({ backendOnline }) {
     anchor.click();
   }
 
+  const detections = detection?.detections || [];
+  const dimensions = frameInfo?.width && frameInfo?.height
+    ? `${frameInfo.width} / ${frameInfo.height}`
+    : "4 / 3";
+
   return (
     <section className="gpt-subview-scroll aura-vision-page">
       <div className="gpt-subview-inner aura-vision-inner">
@@ -113,7 +191,7 @@ function VisionWorkspace({ backendOnline }) {
           <div>
             <span className="aura-vision-eyebrow font-mono">PHASE 03 / VISUAL INTELLIGENCE</span>
             <h1>Vision Workspace</h1>
-            <p>Connect a camera, inspect its live feed and capture a frame.</p>
+            <p>Connect a camera, inspect its live feed and detect objects in real time.</p>
           </div>
           <div className={`aura-vision-state ${running ? "is-live" : ""}`}>
             {running ? <Wifi size={14} /> : <WifiOff size={14} />}
@@ -129,7 +207,7 @@ function VisionWorkspace({ backendOnline }) {
             <div className="aura-vision-section-title">SOURCE CONFIGURATION</div>
             <label className="aura-vision-field">
               <span>Camera source</span>
-              <select value={source} onChange={(event) => { setSource(event.target.value); setRunning(false); setFrameUrl(""); setError(""); }} disabled={running || connecting}>
+              <select value={source} onChange={(event) => { setSource(event.target.value); setRunning(false); setFrameUrl(""); setDetection(null); setError(""); }} disabled={running || connecting}>
                 <option value="ip">IP / Android camera</option>
                 <option value="usb">USB webcam</option>
               </select>
@@ -164,9 +242,31 @@ function VisionWorkspace({ backendOnline }) {
                 <RefreshCw size={14} /> Check status
               </button>
             </div>
+
+            <div className="aura-vision-detection-controls">
+              <div className="aura-vision-section-title">OBJECT DETECTION</div>
+              <p>Run local YOLOv8n inference on frames from the active camera.</p>
+              {!detectionRunning ? (
+                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || connecting}>
+                  <ScanEye size={15} /> {detectionBusy ? "Starting…" : "Start detection"}
+                </button>
+              ) : (
+                <button className="bw-primary-btn is-stop" type="button" onClick={handleStopDetection} disabled={detectionBusy}>
+                  <Square size={14} /> {detectionBusy ? "Stopping…" : "Stop detection"}
+                </button>
+              )}
+              <div className="aura-vision-metrics">
+                <div><strong>{detection ? detections.length : "—"}</strong><span>Objects</span></div>
+                <div><strong>{detection ? `${Number(detection.processing_ms || 0).toFixed(0)} ms` : "—"}</strong><span>Inference</span></div>
+                <div><strong>{detection ? detectionFps.toFixed(1) : "—"}</strong><span>Det. FPS</span></div>
+              </div>
+              {detection?.model && <small className="aura-vision-model">Model: {detection.model}</small>}
+              {detection?.status === "completed" && detections.length === 0 && <small className="aura-vision-model">No objects detected in the latest frame.</small>}
+            </div>
+
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
-              <p>AURA does not open a camera when this page loads. Capture begins only after you select Start camera. Use Stop camera to release the device.</p>
+              <p>AURA does not open a camera when this page loads. Capture begins only after you select Start camera. Detection runs only after you explicitly select Start detection.</p>
             </div>
           </aside>
 
@@ -176,7 +276,28 @@ function VisionWorkspace({ backendOnline }) {
               <button className="bw-ghost-btn" type="button" onClick={handleCapture} disabled={!frameUrl}><Download size={14} /> Capture frame</button>
             </div>
             <div className="aura-vision-preview">
-              {frameUrl ? <img src={frameUrl} alt="Live camera preview" /> : (
+              {frameUrl ? (
+                <div className="aura-vision-image-wrap" style={{aspectRatio:dimensions}}>
+                  <img src={frameUrl} alt="Live camera preview" />
+                  {detectionRunning && detection && (
+                    <div className="aura-vision-overlay" aria-label="Detected objects">
+                      {detections.map((item, index) => {
+                        const box = item.bbox || {};
+                        const left = Math.max(0, Math.min(100, Number(box.x1 || 0) * 100));
+                        const top = Math.max(0, Math.min(100, Number(box.y1 || 0) * 100));
+                        const width = Math.max(0, Math.min(100 - left, (Number(box.x2 || 0) - Number(box.x1 || 0)) * 100));
+                        const height = Math.max(0, Math.min(100 - top, (Number(box.y2 || 0) - Number(box.y1 || 0)) * 100));
+                        const confidence = `${(Number(item.confidence || 0) * 100).toFixed(1)}%`;
+                        return (
+                          <div className="aura-vision-box" key={item.detection_id || item.track_id || `${item.label}-${index}`} style={{left:`${left}%`,top:`${top}%`,width:`${width}%`,height:`${height}%`}}>
+                            <span className="aura-vision-box-label">{item.label} · {confidence}{item.track_id ? ` · ${item.track_id.slice(-6)}` : ""}</span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              ) : (
                 <div className="aura-vision-empty">
                   <Camera size={34} />
                   <strong>{running ? "Waiting for first frame…" : "No camera feed"}</strong>
@@ -184,11 +305,25 @@ function VisionWorkspace({ backendOnline }) {
                 </div>
               )}
               {running && <span className="aura-vision-live-dot"><i /> LIVE</span>}
+              {detectionRunning && <span className="aura-vision-detect-dot"><ScanEye size={12} /> DETECTING</span>}
             </div>
             <div className="aura-vision-preview-foot">
               <span>{lastUpdated ? `Last frame: ${lastUpdated}` : "No frames received"}</span>
-              <span>{running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
+              <span>{detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
             </div>
+            {detection && detections.length > 0 && (
+              <div className="aura-vision-detection-list">
+                <div className="aura-vision-section-title">LATEST DETECTIONS</div>
+                <div className="aura-vision-detection-chips">
+                  {detections.map((item, index) => (
+                    <span key={item.detection_id || item.track_id || index}>
+                      <strong>{item.label}</strong> {Math.round(Number(item.confidence || 0) * 100)}%
+                      {item.track_id && <small> ID {item.track_id.slice(-6)}</small>}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
