@@ -30,6 +30,7 @@ async def get_runtime_capability_context() -> dict:
     detector_path = settings.vision_detector_model_path
     detector_configured = detector_path is not None
     detector_file_present = bool(detector_path and detector_path.is_file())
+    detector_ready = detector_file_present and onnx_available
 
     return {
         "ai": {
@@ -42,7 +43,7 @@ async def get_runtime_capability_context() -> dict:
             "uploaded_image_inspection": "available" if cv_available else "requires_opencv_python",
             "live_webcam": "available" if cv_available else "requires_opencv_python",
             "camera_connection": "not_checked_no_live_camera_integration",
-            "object_detection": "not_implemented",
+            "object_detection": "available" if detector_ready else "requires_onnxruntime" if detector_file_present else "model_not_configured" if not detector_configured else "model_file_missing",
             "packages": {
                 "opencv": "installed" if cv_available else "missing",
                 "onnxruntime": "installed" if onnx_available else "missing",
@@ -53,12 +54,16 @@ async def get_runtime_capability_context() -> dict:
                 "path": str(detector_path) if detector_path else None,
                 "runtime_available": onnx_available,
                 "status": (
-                    "configured_file_present_but_inference_adapter_not_implemented"
-                    if detector_file_present
+                    "ready_to_load"
+                    if detector_ready
+                    else "onnxruntime_missing"
+                    if detector_file_present and not onnx_available
                     else "configured_file_missing"
                     if detector_configured
                     else "not_configured"
                 ),
+                "lazy_loading": True,
+                "supported_formats": ["yolov5_onnx", "yolov8_onnx"],
             },
             "configuration": {
                 "capture_width": settings.vision_capture_width,
@@ -68,6 +73,10 @@ async def get_runtime_capability_context() -> dict:
                 "max_queue_size": settings.vision_max_queue_size,
                 "max_upload_bytes": settings.vision_max_upload_bytes,
                 "model_directory": str(settings.vision_model_directory),
+                "detector_input_size": settings.vision_detector_input_size,
+                "detector_confidence": settings.vision_detector_confidence,
+                "detector_iou": settings.vision_detector_iou,
+                "detector_max_detections": settings.vision_detector_max_detections,
                 "allowed_sources": settings.vision_source_types,
             },
             "source_adapters": {
