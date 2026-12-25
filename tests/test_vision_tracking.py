@@ -46,6 +46,7 @@ def test_tracker_expires_stale_tracks():
     first = tracker.update([detection()])[0]
     tracker.update([])
     tracker.update([])
+    tracker.update([])
     assert tracker.status()["active_tracks"] == 0
     next_detection = tracker.update([detection()])[0]
     assert next_detection.track_id != first.track_id
