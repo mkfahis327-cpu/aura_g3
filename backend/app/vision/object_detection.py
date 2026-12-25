@@ -5,8 +5,6 @@ import threading
 import time
 from pathlib import Path
 
-import numpy as np
-
 from backend.app.core.config import get_settings
 from backend.app.vision.models import (
     BoundingBox,
@@ -33,7 +31,7 @@ COCO_LABELS = [
 ]
 
 
-def _iou(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
+def _iou(box, boxes):
     x1 = np.maximum(box[0], boxes[:, 0])
     y1 = np.maximum(box[1], boxes[:, 1])
     x2 = np.minimum(box[2], boxes[:, 2])
@@ -44,7 +42,7 @@ def _iou(box: np.ndarray, boxes: np.ndarray) -> np.ndarray:
     return intersection / np.maximum(area_a + area_b - intersection, 1e-9)
 
 
-def _class_aware_nms(boxes: np.ndarray, scores: np.ndarray, classes: np.ndarray,
+def _class_aware_nms(boxes, scores, classes,
                      threshold: float, limit: int) -> list[int]:
     kept: list[int] = []
     for class_id in np.unique(classes):
@@ -153,6 +151,10 @@ class ONNXObjectDetector:
         with self._lock:
             try:
                 self._ensure_loaded()
+                try:
+                    import numpy as np
+                except ImportError as exc:
+                    raise RuntimeError("NumPy is required for local object detection.") from exc
                 try:
                     import cv2
                 except ImportError as exc:
