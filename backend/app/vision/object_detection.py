@@ -71,6 +71,7 @@ class ONNXObjectDetector:
         self._input_name: str | None = None
         self._input_height = 640
         self._input_width = 640
+        self._input_layout = "NCHW"
         self._labels: list[str] = COCO_LABELS
         self._model_path: Path | None = None
         self._last_error: str | None = None
@@ -119,9 +120,21 @@ class ONNXObjectDetector:
                 raise RuntimeError("The ONNX detector has no input tensor.")
             shape = inputs[0].shape
             if len(shape) != 4:
-                raise RuntimeError("Expected a YOLO ONNX input shaped [batch, channels, height, width].")
-            height = shape[2] if isinstance(shape[2], int) else settings.vision_detector_input_size
-            width = shape[3] if isinstance(shape[3], int) else settings.vision_detector_input_size
+                raise RuntimeError("Expected a four-dimensional YOLO ONNX image input.")
+            # ONNX exports may use NCHW ([N,3,H,W]) or NHWC ([N,H,W,3]).
+            # Detect the channel axis instead of assuming every export is NCHW.
+            if shape[1] == 3:
+                input_layout = "NCHW"
+                raw_height, raw_width = shape[2], shape[3]
+            elif shape[3] == 3:
+                input_layout = "NHWC"
+                raw_height, raw_width = shape[1], shape[2]
+            else:
+                raise RuntimeError(
+                    f"Unsupported ONNX image input shape {shape}; expected NCHW or NHWC with 3 channels."
+                )
+            height = raw_height if isinstance(raw_height, int) else settings.vision_detector_input_size
+            width = raw_width if isinstance(raw_width, int) else settings.vision_detector_input_size
             if not isinstance(height, int) or not isinstance(width, int) or height <= 0 or width <= 0:
                 raise RuntimeError("The ONNX detector input dimensions are invalid.")
             labels = COCO_LABELS
@@ -136,6 +149,7 @@ class ONNXObjectDetector:
             self._input_name = inputs[0].name
             self._input_height = int(height)
             self._input_width = int(width)
+            self._input_layout = input_layout
             self._labels = labels
             self._model_path = model_path
             self._last_error = None
@@ -177,7 +191,11 @@ class ONNXObjectDetector:
                 canvas = np.full((self._input_height, self._input_width, 3), 114, dtype=np.uint8)
                 left, top = int(round(pad_x - 0.1)), int(round(pad_y - 0.1))
                 canvas[top:top + resized_height, left:left + resized_width] = resized
-                tensor = canvas[:, :, ::-1].transpose(2, 0, 1).astype(np.float32) / 255.0
+                rgb = canvas[:, :, ::-1].astype(np.float32) / 255.0
+                if self._input_layout == "NCHW":
+                    tensor = rgb.transpose(2, 0, 1)
+                else:
+                    tensor = rgb
                 tensor = np.expand_dims(tensor, axis=0)
                 outputs = self._session.run(None, {self._input_name: tensor})
                 if not outputs:
