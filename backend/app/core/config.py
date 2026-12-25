@@ -34,6 +34,11 @@ class Settings(BaseSettings):
     vision_video_max_frames: int = Field(default=30, ge=1, le=300)
     vision_model_dir: str = "./models/vision"
     vision_detector_model: str = ""
+    vision_detector_labels: str = ""
+    vision_detector_input_size: int = Field(default=640, ge=320, le=1280)
+    vision_detector_confidence: float = Field(default=0.25, ge=0.01, le=0.99)
+    vision_detector_iou: float = Field(default=0.45, ge=0.05, le=0.95)
+    vision_detector_max_detections: int = Field(default=100, ge=1, le=1000)
     vision_allowed_sources: str = "upload,usb_camera,ip_camera,android_camera,simulation"
 
     @property
@@ -49,6 +54,14 @@ class Settings(BaseSettings):
     @property
     def vision_detector_model_path(self) -> Path | None:
         configured = self.vision_detector_model.strip()
+        if not configured:
+            return None
+        path = Path(configured)
+        return path if path.is_absolute() else ROOT_DIR / path
+
+    @property
+    def vision_detector_labels_path(self) -> Path | None:
+        configured = self.vision_detector_labels.strip()
         if not configured:
             return None
         path = Path(configured)
