@@ -5,7 +5,8 @@ from pydantic import ValidationError
 from backend.app.core.config import Settings
 
 
-def test_vision_settings_have_cpu_friendly_defaults():
+def test_vision_settings_have_cpu_friendly_defaults(monkeypatch):
+    monkeypatch.delenv("AURA_VISION_DETECTOR_MODEL", raising=False)
     settings = Settings(_env_file=None)
 
     assert settings.vision_capture_width == 640
@@ -62,7 +63,8 @@ def test_vision_settings_reject_out_of_range_values(field, value):
         Settings(_env_file=None, **{field: value})
 
 
-def test_vision_settings_do_not_initialize_camera_or_load_models():
+def test_vision_settings_do_not_initialize_camera_or_load_models(monkeypatch):
+    monkeypatch.delenv("AURA_VISION_DETECTOR_MODEL", raising=False)
     settings = Settings(_env_file=None)
 
     # Configuration is declarative only; source adapters own device/model lifecycle.
