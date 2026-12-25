@@ -8,6 +8,7 @@ import WorldView from "./components/WorldView";
 import ModelSelector from "./components/ModelSelector";
 import Dropdown from "./components/Dropdown";
 import DotMatrixPulse from "./components/DotMatrixPulse";
+import VisionWorkspace from "./components/VisionWorkspace";
 import {
   checkBackend,
   getConversations,
@@ -377,6 +378,8 @@ function App() {
         )}
 
         {activeTab === "world" && <WorldView backendOnline={backendOnline} />}
+
+        {activeTab === "vision" && <VisionWorkspace backendOnline={backendOnline} />}
 
         {activeTab === "core" && (
           <div className="gpt-subview-scroll">
