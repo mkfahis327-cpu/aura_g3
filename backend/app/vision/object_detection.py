@@ -301,6 +301,16 @@ class ONNXObjectDetector:
                         "predictions or raw three-scale YOLOv5 heads with COCO-80 outputs."
                     )
 
+                # Some YOLOv8 ONNX exports (including normalized exports)
+                # return cx, cy, width, height in [0, 1] rather than input pixels.
+                # Convert normalized coordinates to model-input pixels before
+                # undoing letterbox padding and scale.
+                coordinate_max = float(np.max(np.abs(boxes_xywh))) if boxes_xywh.size else 0.0
+                if coordinate_max <= 2.0:
+                    boxes_xywh = boxes_xywh.copy()
+                    boxes_xywh[:, [0, 2]] *= float(self._input_width)
+                    boxes_xywh[:, [1, 3]] *= float(self._input_height)
+
                 settings = get_settings()
                 selected = np.where(scores >= settings.vision_detector_confidence)[0]
                 detections: list[VisionDetection] = []
