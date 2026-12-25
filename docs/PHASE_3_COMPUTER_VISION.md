@@ -116,3 +116,24 @@ npm run build
 ```
 
 Record actual test results and the tested commit before declaring the phase complete.
+
+
+### Step 8 — Real-time inference queue
+
+The real-time API uses one background inference worker and a bounded queue sized by
+`AURA_VISION_MAX_QUEUE_SIZE`. When the queue is full, the oldest pending frame is
+dropped so the newest camera view is prioritized. Queue counters expose submitted,
+processed and dropped frames. Camera capture remains explicit; the API does not open
+a camera automatically.
+
+Endpoints:
+
+- `POST /api/vision/realtime/start` — start the inference worker.
+- `GET /api/vision/realtime/status` — inspect queue and processing counters.
+- `POST /api/vision/realtime/frame` — enqueue one uploaded image frame.
+- `GET /api/vision/realtime/latest` — retrieve the latest completed observation.
+- `POST /api/vision/realtime/stop` — stop and drain the worker.
+
+The queue is bounded and uses drop-oldest backpressure. This endpoint accepts uploaded
+frames for deterministic testing; USB/IP camera frame-pump integration and frontend
+live overlays are subsequent work.
