@@ -280,7 +280,7 @@ function VisionWorkspace({ backendOnline }) {
                 <div className="aura-vision-image-wrap" style={{
                   aspectRatio:dimensions,
                   width:frameInfo?.width && frameInfo?.height
-                    ? `min(100%, calc(68vh * ${frameInfo.width / frameInfo.height}))`
+                    ? `min(100%, ${(68 * frameInfo.width) / frameInfo.height}vh)`
                     : "100%",
                 }}>
                   <img src={frameUrl} alt="Live camera preview" />
