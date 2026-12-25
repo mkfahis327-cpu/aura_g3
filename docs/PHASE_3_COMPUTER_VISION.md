@@ -85,8 +85,8 @@ Failures transition to `error`; a stop request must release the underlying devic
 | 6 | IP/RTSP camera source adapter and connection diagnostics | Verified with Android IP Webcam |
 | 7 | Local object detection adapter and configurable model loading | Verified with YOLOv8n ONNX |
 | 8 | Real-time detection API with bounded queues and backpressure | Verified |
-| 9 | Object tracking and stable per-session track identifiers | Implemented; verification pending |
-| 10 | React camera selection, preview and capture controls | Planned |
+| 9 | Object tracking and stable per-session track identifiers | Verified with real-time YOLOv8n inference and session-scoped track ID |
+| 10 | React camera selection, preview and capture controls | Implemented; local verification pending |
 | 11 | React live detection overlays and confidence display | Planned |
 | 12 | Face detection with privacy controls; recognition remains opt-in | Planned |
 | 13 | Pose and gesture recognition adapter | Planned |
