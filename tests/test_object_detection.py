@@ -114,6 +114,7 @@ def test_yolov5_onnx_applies_objectness_to_class_score(tmp_path, monkeypatch):
 
 
 def test_detector_requires_explicit_model_configuration(monkeypatch):
+    monkeypatch.delenv("AURA_VISION_DETECTOR_MODEL", raising=False)
     settings = Settings(_env_file=None)
     monkeypatch.setattr("backend.app.vision.object_detection.get_settings", lambda: settings)
 
