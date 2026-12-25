@@ -132,6 +132,41 @@ async def vision_ingest_image(file: UploadFile = File(...)):
         raise HTTPException(501 if isinstance(exc, RuntimeError) else 422, str(exc))
 
 
+
+@router.get("/vision/detect/status")
+def vision_detect_status():
+    from backend.app.vision.object_detection import object_detector
+    return object_detector.status()
+
+
+@router.post("/vision/detect/image")
+async def vision_detect_image(file: UploadFile = File(...)):
+    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(415, "Upload a JPEG, PNG or WebP image.")
+    settings = get_settings()
+    if "upload" not in settings.vision_source_types:
+        raise HTTPException(403, "Uploaded image sources are disabled by AURA_VISION_ALLOWED_SOURCES.")
+    data = await file.read(settings.vision_max_upload_bytes + 1)
+    if not data:
+        raise HTTPException(400, "The uploaded image is empty.")
+    if len(data) > settings.vision_max_upload_bytes:
+        raise HTTPException(413, f"Image exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
+    try:
+        from backend.app.vision.service import normalize_image
+        from backend.app.vision.object_detection import object_detector
+        frame_result = normalize_image(data, source_id="upload")
+        observation = object_detector.detect_frame(frame_result["frame"])
+        record_event("vision.detect.image", {
+            "detection_count": len(observation.detections),
+            "model": observation.model,
+        })
+        return observation.model_dump(mode="json")
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
 @router.post("/vision/ingest/video")
 async def vision_ingest_video(file: UploadFile = File(...)):
     allowed = {"video/mp4", "video/webm", "video/quicktime", "video/x-msvideo", "video/avi"}
