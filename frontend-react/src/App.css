@@ -1505,3 +1505,48 @@ input[type="range"]::-webkit-slider-thumb {
   border-color: #e8aaa5;
   color: #8a211b;
 }
+
+/* Phase 3 — Vision workspace */
+.aura-vision-page { overflow-y:auto; }
+.aura-vision-inner { max-width:1180px; }
+.aura-vision-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:18px; margin-bottom:22px; }
+.aura-vision-eyebrow { color:#8b9cf6; font-size:10px; letter-spacing:.13em; }
+.aura-vision-heading h1 { margin:8px 0 5px; color:#f4f4f5; font-size:26px; letter-spacing:-.04em; }
+.aura-vision-heading p { margin:0; color:#a1a1aa; font-size:13px; }
+.aura-vision-state { display:inline-flex; align-items:center; gap:7px; padding:7px 11px; border:1px solid #3f3f46; border-radius:999px; color:#a1a1aa; font:11px ui-monospace,monospace; white-space:nowrap; }
+.aura-vision-state.is-live { color:#bbf7d0; border-color:#166534; background:#052e16; }
+.aura-vision-layout { display:grid; grid-template-columns:minmax(230px,290px) minmax(0,1fr); gap:16px; align-items:start; }
+.aura-vision-controls,.aura-vision-preview-panel { min-width:0; border:1px solid #27272a; border-radius:14px; background:#09090b; padding:16px; }
+.aura-vision-section-title { display:block; color:#71717a; font:10px ui-monospace,monospace; letter-spacing:.1em; }
+.aura-vision-field { display:flex; flex-direction:column; gap:7px; margin-top:17px; color:#d4d4d8; font-size:12px; font-weight:600; }
+.aura-vision-field input,.aura-vision-field select { width:100%; min-width:0; padding:10px 11px; border:1px solid #3f3f46; border-radius:9px; background:#18181b; color:#f4f4f5; font-size:12px; outline:none; }
+.aura-vision-field input:focus,.aura-vision-field select:focus { border-color:#8b9cf6; }
+.aura-vision-field small { color:#71717a; font-size:10px; line-height:1.5; font-weight:400; }
+.aura-vision-actions { display:flex; flex-direction:column; gap:8px; margin-top:20px; }
+.aura-vision-actions button { width:100%; justify-content:center; }
+.aura-vision-actions .is-stop { background:#3b1111; border-color:#7f1d1d; color:#fecaca; }
+.aura-vision-privacy { margin-top:20px; padding:12px; border:1px solid #27272a; border-radius:10px; background:#111113; }
+.aura-vision-privacy strong { color:#e4e4e7; font-size:11px; }
+.aura-vision-privacy p { margin:6px 0 0; color:#a1a1aa; font-size:10px; line-height:1.55; }
+.aura-vision-preview-head,.aura-vision-preview-foot { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.aura-vision-preview-head > div { display:flex; flex-direction:column; gap:5px; }
+.aura-vision-preview-head small,.aura-vision-preview-foot { color:#71717a; font-size:10px; }
+.aura-vision-preview-head .bw-ghost-btn { display:inline-flex; align-items:center; gap:6px; }
+.aura-vision-preview { position:relative; display:grid; place-items:center; min-height:380px; max-height:68vh; margin-top:14px; overflow:hidden; border:1px solid #27272a; border-radius:11px; background:radial-gradient(ellipse at center,#18181b 0%,#09090b 72%); }
+.aura-vision-preview img { display:block; width:100%; height:100%; max-height:68vh; object-fit:contain; }
+.aura-vision-empty { display:flex; flex-direction:column; align-items:center; gap:10px; max-width:300px; padding:28px; color:#71717a; text-align:center; }
+.aura-vision-empty strong { color:#d4d4d8; font-size:13px; }
+.aura-vision-empty span { font-size:11px; line-height:1.5; }
+.aura-vision-live-dot { position:absolute; top:12px; left:12px; display:inline-flex; align-items:center; gap:6px; padding:5px 8px; border:1px solid #7f1d1d; border-radius:6px; background:#450a0a; color:#fecaca; font:10px ui-monospace,monospace; }
+.aura-vision-live-dot i { width:6px; height:6px; border-radius:50%; background:#f87171; box-shadow:0 0 8px #f87171; }
+.aura-vision-preview-foot { margin-top:10px; }
+:root[data-theme="light"] .aura-vision-heading h1 { color:var(--aura-text-strong); }
+:root[data-theme="light"] .aura-vision-controls,:root[data-theme="light"] .aura-vision-preview-panel { background:var(--aura-sidebar); border-color:var(--aura-border); }
+:root[data-theme="light"] .aura-vision-field { color:var(--aura-text); }
+:root[data-theme="light"] .aura-vision-field input,:root[data-theme="light"] .aura-vision-field select { background:var(--aura-surface-raised); color:var(--aura-text-strong); border-color:var(--aura-border); }
+:root[data-theme="light"] .aura-vision-privacy { background:var(--aura-surface-raised); border-color:var(--aura-border); }
+:root[data-theme="light"] .aura-vision-privacy strong { color:var(--aura-text-strong); }
+:root[data-theme="light"] .aura-vision-preview { background:#e9edf3; border-color:var(--aura-border); }
+:root[data-theme="light"] .aura-vision-empty strong { color:var(--aura-text-strong); }
+@media(max-width:800px) { .aura-vision-layout { grid-template-columns:1fr; } .aura-vision-preview { min-height:260px; } }
+@media(max-width:520px) { .aura-vision-heading { flex-direction:column; } .aura-vision-preview-head { align-items:flex-start; flex-direction:column; } .aura-vision-preview-foot { flex-direction:column; align-items:flex-start; } }
