@@ -57,7 +57,7 @@ function VisionWorkspace({ backendOnline }) {
                 break;
               }
             } catch (latestError) {
-              if (!String(latestError.message).includes("404")) throw latestError;
+              if (!String(latestError.message).includes("404") && !String(latestError.message).includes("No real-time inference result")) throw latestError;
             }
           }
         }
@@ -277,7 +277,12 @@ function VisionWorkspace({ backendOnline }) {
             </div>
             <div className="aura-vision-preview">
               {frameUrl ? (
-                <div className="aura-vision-image-wrap" style={{aspectRatio:dimensions}}>
+                <div className="aura-vision-image-wrap" style={{
+                  aspectRatio:dimensions,
+                  width:frameInfo?.width && frameInfo?.height
+                    ? `min(100%, calc(68vh * ${frameInfo.width / frameInfo.height}))`
+                    : "100%",
+                }}>
                   <img src={frameUrl} alt="Live camera preview" />
                   {detectionRunning && detection && (
                     <div className="aura-vision-overlay" aria-label="Detected objects">
