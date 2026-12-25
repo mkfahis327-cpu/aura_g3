@@ -48,7 +48,6 @@ def _settings(tmp_path, monkeypatch, **kwargs):
         vision_detector_model=str(model),
         vision_detector_confidence=0.25,
         vision_detector_iou=0.45,
-        vision_detector_input_size=64,
         **kwargs,
     )
     monkeypatch.setattr("backend.app.vision.object_detection.get_settings", lambda: settings)
