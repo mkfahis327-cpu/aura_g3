@@ -75,30 +75,31 @@ Failures transition to `error`; a stop request must release the underlying devic
 
 ## Proposed Phase 3 steps
 
-| Step | Deliverable |
-|---|---|
-| 1 | Vision architecture, source/task contracts, privacy and lifecycle boundaries |
-| 2 | Typed frame, source and observation data models with validation tests |
-| 3 | Vision configuration and truthful runtime capability reporting |
-| 4 | Upload image/video ingestion and frame normalization |
-| 5 | USB webcam source adapter with explicit start/stop and cleanup |
-| 6 | IP/RTSP camera source adapter and connection diagnostics |
-| 7 | Local object detection adapter and configurable model loading |
-| 8 | Real-time detection API with bounded queues and backpressure |
-| 9 | Object tracking and stable per-session track identifiers |
-| 10 | React camera selection, preview and capture controls |
-| 11 | React live detection overlays and confidence display |
-| 12 | Face detection with privacy controls; recognition remains opt-in |
-| 13 | Pose and gesture recognition adapter |
-| 14 | Scene summaries and controlled integration with chat/world entities |
-| 15 | Performance, privacy, failure-recovery and end-to-end verification |
+| Step | Deliverable | Status |
+|---|---|---|
+| 1 | Vision architecture, source/task contracts, privacy and lifecycle boundaries | Verified |
+| 2 | Typed frame, source and observation data models with validation tests | Verified |
+| 3 | Vision configuration and truthful runtime capability reporting | Verified |
+| 4 | Upload image/video ingestion and frame normalization | Verified |
+| 5 | USB webcam source adapter with explicit start/stop and cleanup | Verified in software tests; physical webcam check pending |
+| 6 | IP/RTSP camera source adapter and connection diagnostics | Verified with Android IP Webcam |
+| 7 | Local object detection adapter and configurable model loading | Verified with YOLOv8n ONNX |
+| 8 | Real-time detection API with bounded queues and backpressure | Verified |
+| 9 | Object tracking and stable per-session track identifiers | Next |
+| 10 | React camera selection, preview and capture controls | Planned |
+| 11 | React live detection overlays and confidence display | Planned |
+| 12 | Face detection with privacy controls; recognition remains opt-in | Planned |
+| 13 | Pose and gesture recognition adapter | Planned |
+| 14 | Scene summaries and controlled integration with chat/world entities | Planned |
+| 15 | Performance, privacy, failure-recovery and end-to-end verification | Planned |
 
 ## Current repository baseline
 
 - `POST /api/vision/inspect` accepts JPEG, PNG or WebP images (10 MB limit).
 - `backend/app/vision/service.py` uses optional OpenCV to validate/read an image and report dimensions.
 - The current inspection response deliberately reports no detector and no objects.
-- USB webcam and IP/RTSP camera sessions support explicit start/status/frame/stop lifecycle. Local ONNX object detection is implemented for compatible raw YOLOv5/YOLOv8 exports; continuous camera inference and React live vision remain later steps.
+- USB webcam and IP/RTSP camera sessions support explicit start/status/frame/stop lifecycle. Local ONNX object detection is implemented for compatible raw YOLOv5/YOLOv8 exports.
+- The real-time inference API accepts uploaded frames through a bounded queue and exposes start/status/frame/latest/stop endpoints. USB/IP camera frame-pump integration and React live vision remain subsequent work.
 - Runtime capability reporting must continue to distinguish installed libraries from actual camera connectivity and implemented features.
 
 ## Implementation order and verification
@@ -116,7 +117,6 @@ npm run build
 ```
 
 Record actual test results and the tested commit before declaring the phase complete.
-
 
 ### Step 8 — Real-time inference queue
 
@@ -137,3 +137,16 @@ Endpoints:
 The queue is bounded and uses drop-oldest backpressure. This endpoint accepts uploaded
 frames for deterministic testing; USB/IP camera frame-pump integration and frontend
 live overlays are subsequent work.
+
+#### Step 8 verification record
+
+User-reported local verification on 2026-12-25:
+
+- `pytest -q tests/test_vision_realtime.py`: 3 passed.
+- `pytest -q`: 99 passed.
+- Runtime API check: worker started, one uploaded frame was accepted and processed, latest observation returned a completed YOLOv8n `person` detection (confidence approximately 0.9212), and the worker stopped cleanly.
+- Queue counters after the test: 1 submitted, 1 processed, 0 dropped; no reported worker error.
+
+### Step 9 — Object tracking
+
+Next deliverable: associate detections across sequential frames and assign stable track IDs within a source session. Tracking must tolerate short detection gaps, expire stale tracks, reset cleanly when a source session stops, and expose track metadata without claiming persistent identity across sessions.
