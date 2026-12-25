@@ -1,9 +1,9 @@
 import threading
 import time
-from types import SimpleNamespace
 
 import pytest
 
+from backend.app.vision.models import BoundingBox, VisionDetection, VisionObservation
 from backend.app.vision.realtime import RealtimeDetectionManager
 
 
@@ -17,7 +17,18 @@ class BlockingDetector:
         self.entered.set()
         self.release.wait(timeout=2)
         self.sequences.append(frame)
-        return SimpleNamespace(model_dump=lambda mode="json": {"status": "completed", "detections": []})
+        return VisionObservation(
+            source_id="test",
+            task="object_detection",
+            model="test-model",
+            detections=[
+                VisionDetection(
+                    label="person",
+                    confidence=0.9,
+                    bbox=BoundingBox(x1=0.1, y1=0.1, x2=0.5, y2=0.6),
+                )
+            ],
+        )
 
 
 def test_realtime_queue_is_bounded_and_drops_oldest_pending_frame():
@@ -35,11 +46,13 @@ def test_realtime_queue_is_bounded_and_drops_oldest_pending_frame():
     deadline = time.time() + 2
     while manager.status()["processed_frames"] < 2 and time.time() < deadline:
         time.sleep(0.01)
+    latest = manager.latest()
     manager.stop()
 
     assert detector.sequences == ["frame-1", "frame-3"]
     assert manager.status()["processed_frames"] == 2
     assert manager.status()["dropped_frames"] == 1
+    assert latest["detections"][0]["track_id"]
 
 
 def test_realtime_submit_requires_explicit_start():
