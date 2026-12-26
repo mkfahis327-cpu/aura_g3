@@ -44,6 +44,8 @@ async def get_runtime_capability_context() -> dict:
             "live_webcam": "available" if cv_available else "requires_opencv_python",
             "camera_connection": "not_checked_no_live_camera_integration",
             "object_detection": "available" if detector_ready else "requires_onnxruntime" if detector_file_present else "model_not_configured" if not detector_configured else "model_file_missing",
+            "face_detection": "available" if cv_available else "requires_opencv_python",
+            "face_recognition": "not_implemented_opt_in_only",
             "packages": {
                 "opencv": "installed" if cv_available else "missing",
                 "onnxruntime": "installed" if onnx_available else "missing",
