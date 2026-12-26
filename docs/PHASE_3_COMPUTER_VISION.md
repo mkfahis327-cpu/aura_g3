@@ -87,8 +87,8 @@ Failures transition to `error`; a stop request must release the underlying devic
 | 8 | Real-time detection API with bounded queues and backpressure | Verified |
 | 9 | Object tracking and stable per-session track identifiers | Verified with real-time YOLOv8n inference and session-scoped track ID |
 | 10 | React camera selection, preview and capture controls | Verified by user in the React workspace |
-| 11 | React live detection overlays and confidence display | Implemented; local verification pending |
-| 12 | Face detection with privacy controls; recognition remains opt-in | Planned |
+| 11 | React live detection overlays and confidence display | Verified by user with live YOLOv8n camera detections |
+| 12 | Face detection with privacy controls; recognition remains opt-in | Implemented; local verification pending |
 | 13 | Pose and gesture recognition adapter | Planned |
 | 14 | Scene summaries and controlled integration with chat/world entities | Planned |
 | 15 | Performance, privacy, failure-recovery and end-to-end verification | Planned |
@@ -189,3 +189,47 @@ npm run build
 ``
 
 Then start the backend and React frontend, connect an IP/USB camera, and explicitly click **Start detection**. Confirm boxes and labels follow objects in the preview, then stop detection and the camera.
+
+
+### Step 12 — Local face detection with explicit privacy controls
+
+AURA now has a separate local face-detection adapter using OpenCV's bundled
+`haarcascade_frontalface_default.xml`. It detects face locations and returns
+normalized bounding boxes. Haar Cascade does not produce calibrated confidence
+scores, so the UI deliberately does not invent or display a face confidence value.
+
+API:
+
+- `GET /api/vision/faces/status` — report OpenCV availability and lazy model state.
+- `POST /api/vision/faces/detect` — process one JPEG, PNG or WebP frame. The request
+  must include `consent=true`; otherwise the API returns HTTP 403.
+
+The React Vision Workspace has a separate **Enable face detection** / **Disable face
+detection** control. Clicking Enable is the explicit, session-scoped consent action.
+While enabled, the browser sends current camera frames to the local AURA backend for
+face-location detection. Face detection and YOLO object detection are mutually
+exclusive in this UI to avoid competing CPU inference loops.
+
+Privacy boundaries:
+
+- No raw frame or face crop is persisted by the face-detection endpoint.
+- Audit events record only face count, source label and the non-persistence flag.
+- No biometric templates, face embeddings, names or identity matches are created.
+- Face recognition is not implemented; there is no recognition endpoint or model.
+- Face detection stops when the user disables it or stops the camera.
+- Haar Cascade does not provide a calibrated confidence score.
+
+Local verification:
+
+```powershell
+pytest -q tests/test_vision_face_detection.py
+pytest -q
+python -m pip check
+cd frontend-react
+npm test
+npm run build
+``
+
+Then start the backend and React frontend, connect a camera, and explicitly click
+**Enable face detection**. Confirm purple face boxes appear where faces are detected.
+Click **Disable face detection** and confirm the feed continues without face overlays.
