@@ -172,3 +172,17 @@ export async function detectFaces(jpegBase64, consent = false) {
 export async function getFaceDetectionStatus() {
   return (await request("/api/vision/faces/status")).json();
 }
+
+// Pose estimation is explicitly user-initiated; frames are processed in memory.
+export async function detectPose(jpegBase64, consent = false) {
+  const binary = atob(jpegBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const form = new FormData();
+  form.append("file", new Blob([bytes], {type:"image/jpeg"}), "camera-frame.jpg");
+  form.append("consent", consent ? "true" : "false");
+  return (await request("/api/vision/pose/detect", {method:"POST", body:form})).json();
+}
+export async function getPoseDetectionStatus() {
+  return (await request("/api/vision/pose/status")).json();
+}
