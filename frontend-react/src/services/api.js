@@ -157,3 +157,18 @@ export async function getVisionDetectionStatus() {
 export async function stopVisionDetection() {
   return (await request("/api/vision/realtime/stop", {method:"POST"})).json();
 }
+
+
+// Face detection requires explicit per-frame consent and never invokes recognition.
+export async function detectFaces(jpegBase64, consent = false) {
+  const binary = atob(jpegBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const form = new FormData();
+  form.append("file", new Blob([bytes], {type:"image/jpeg"}), "camera-frame.jpg");
+  form.append("consent", consent ? "true" : "false");
+  return (await request("/api/vision/faces/detect", {method:"POST", body:form})).json();
+}
+export async function getFaceDetectionStatus() {
+  return (await request("/api/vision/faces/status")).json();
+}
