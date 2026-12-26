@@ -1576,3 +1576,15 @@ input[type="range"]::-webkit-slider-thumb {
 :root[data-theme="light"] .aura-vision-metrics > div,:root[data-theme="light"] .aura-vision-detection-chips > span { background:var(--aura-surface-raised); border-color:var(--aura-border); }
 :root[data-theme="light"] .aura-vision-metrics strong,:root[data-theme="light"] .aura-vision-detection-chips > span { color:var(--aura-text-strong); }
 :root[data-theme="light"] .aura-vision-detection-controls > p,:root[data-theme="light"] .aura-vision-metrics span,:root[data-theme="light"] .aura-vision-model { color:var(--aura-text-muted); }
+
+
+/* Phase 3 Step 12 — explicit opt-in face detection controls */
+.aura-vision-face-controls { display:flex; flex-direction:column; gap:9px; margin-top:18px; padding:15px 0 0; border-top:1px solid #27272a; }
+.aura-vision-face-controls > p { margin:0; color:#a1a1aa; font-size:10px; line-height:1.55; }
+.aura-vision-face-controls > button { width:100%; justify-content:center; }
+.aura-vision-face-controls > button.is-stop { background:#3b1111; border-color:#7f1d1d; color:#fecaca; }
+.aura-vision-overlay.is-face-overlay .aura-vision-box { border-color:#c084fc; box-shadow:0 0 0 1px #581c87,0 0 12px #a855f755; }
+.aura-vision-overlay.is-face-overlay .aura-vision-box-label { background:#581c87; color:#faf5ff; }
+.aura-vision-detect-dot.is-face { border-color:#7e22ce; background:#3b0764; color:#f3e8ff; }
+:root[data-theme="light"] .aura-vision-face-controls { border-color:var(--aura-border); }
+:root[data-theme="light"] .aura-vision-face-controls > p { color:var(--aura-text-muted); }
