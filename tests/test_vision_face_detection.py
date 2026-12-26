@@ -16,9 +16,9 @@ class FakeClassifier:
 
     def detectMultiScale(self, gray, **kwargs):
         assert kwargs == {
-            "scaleFactor": 1.1,
-            "minNeighbors": 5,
-            "minSize": (30, 30),
+            "scaleFactor": 1.08,
+            "minNeighbors": 4,
+            "minSize": (24, 24),
         }
         return [(20, 10, 40, 50), (180, 80, 40, 40)]
 
@@ -27,6 +27,7 @@ def install_fake_cv(monkeypatch, rectangles=None):
     classifier = FakeClassifier()
     if rectangles is not None:
         classifier.detectMultiScale = lambda gray, **kwargs: rectangles
+    monkeypatch.setattr("pathlib.Path.is_file", lambda self: True)
     cv2 = SimpleNamespace(
         data=SimpleNamespace(haarcascades="fake-cascades/"),
         CascadeClassifier=lambda path: classifier,
@@ -34,6 +35,7 @@ def install_fake_cv(monkeypatch, rectangles=None):
         COLOR_BGR2GRAY=2,
         imdecode=lambda data, mode: FakeImage(),
         cvtColor=lambda image, mode: "gray-frame",
+        equalizeHist=lambda image: "equalized-frame",
     )
     numpy = SimpleNamespace(uint8="uint8", frombuffer=lambda data, dtype: data)
     monkeypatch.setitem(sys.modules, "cv2", cv2)
@@ -50,7 +52,7 @@ def test_face_detector_returns_normalized_boxes_without_identity(monkeypatch):
     result = detector.detect_frame(frame)
 
     assert result.task == "face_detection"
-    assert result.model == "opencv_haarcascade_frontalface_default"
+    assert result.model == "opencv_haar_frontal_profile"
     assert len(result.faces) == 2
     assert result.faces[0].bbox.model_dump() == {"x1": 0.1, "y1": 0.1, "x2": 0.3, "y2": 0.6}
     assert result.faces[1].bbox.model_dump() == {"x1": 0.9, "y1": 0.8, "x2": 1.0, "y2": 1.0}
@@ -80,6 +82,7 @@ def test_face_detector_rejects_unreadable_frame(monkeypatch):
         COLOR_BGR2GRAY=2,
         imdecode=lambda data, mode: None,
         cvtColor=lambda image, mode: "gray",
+        equalizeHist=lambda image: "equalized",
     ))
     frame = VisionFrame(source_id="test-camera", width=200, height=100, data=b"bad")
     with pytest.raises(ValueError, match="readable image"):
