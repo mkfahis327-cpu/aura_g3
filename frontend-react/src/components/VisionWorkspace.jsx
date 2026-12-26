@@ -339,7 +339,7 @@ function VisionWorkspace({ backendOnline }) {
                 <div><strong>{faceDetection ? Number(faceDetection.processing_ms || 0).toFixed(0) + " ms" : "—"}</strong><span>Processing</span></div>
                 <div><strong>LOCAL</strong><span>Processing</span></div>
               </div>
-              <small className="aura-vision-model">OpenCV Haar Cascade · no calibrated confidence score</small>
+              <small className="aura-vision-model">OpenCV YuNet / Haar fallback · no calibrated confidence score</small>
               <small className="aura-vision-model">Recognition: not implemented · no face templates stored</small>
             </div>
             <div className="aura-vision-face-controls">
@@ -364,7 +364,7 @@ function VisionWorkspace({ backendOnline }) {
             </div>
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
-              <p>AURA does not open a camera when this page loads. Camera access and object detection require explicit actions. Face detection requires a separate opt-in and can be disabled at any time. Frames are processed locally and are not stored; face recognition is not implemented.</p>
+              <p>AURA does not open a camera when this page loads. Camera access, object detection, face detection and pose detection require explicit actions. Each detection mode can be disabled at any time. Frames are processed locally and are not stored; face recognition is not implemented.</p>
             </div>
           </aside>
 
