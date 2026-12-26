@@ -133,8 +133,11 @@ class OpenCVPoseGestureDetector:
         started = time.perf_counter()
         with self._lock:
             try:
-                import cv2
-                import numpy as np
+                try:
+                    import cv2
+                    import numpy as np
+                except ImportError as exc:
+                    raise RuntimeError("Install opencv-python and numpy to enable pose estimation.") from exc
                 self._ensure_loaded()
                 image = cv2.imdecode(np.frombuffer(frame.data, dtype=np.uint8), cv2.IMREAD_COLOR)
                 if image is None:
