@@ -75,7 +75,7 @@ class OpenCVFaceDetector:
         searched = []
         # OpenCV 5 exposes FaceDetectorYN but may not expose the legacy
         # CascadeClassifier API. Prefer YuNet whenever its model is installed.
-        if hasattr(cv2, "FaceDetectorYN"):
+        if hasattr(cv2, "FaceDetectorYN") or hasattr(cv2, "FaceDetectorYN_create"):
             for model_path in self._yunet_paths():
                 searched.append(str(model_path))
                 if not model_path.is_file():
