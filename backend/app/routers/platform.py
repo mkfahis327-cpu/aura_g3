@@ -2,7 +2,7 @@ import os
 from backend.app.core.config import get_settings
 import tempfile
 from pathlib import Path
-from fastapi import APIRouter, HTTPException, Header, UploadFile, File, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, HTTPException, Header, UploadFile, File, Form, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
 from pydantic import BaseModel, Field
 from backend.app.providers.manager import provider_manager
@@ -166,6 +166,47 @@ async def vision_detect_image(file: UploadFile = File(...)):
     except ValueError as exc:
         raise HTTPException(422, str(exc))
 
+
+
+
+
+@router.get("/vision/faces/status")
+def vision_faces_status():
+    from backend.app.vision.face_detection import face_detector
+    return face_detector.status()
+
+
+@router.post("/vision/faces/detect")
+async def vision_faces_detect(
+    file: UploadFile = File(...),
+    consent: bool = Form(False),
+):
+    # Face processing is deliberately opt-in on every request; no image is stored.
+    if not consent:
+        raise HTTPException(403, "Explicit face-detection consent is required for this frame.")
+    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(415, "Upload a JPEG, PNG or WebP camera frame.")
+    settings = get_settings()
+    data = await file.read(settings.vision_max_upload_bytes + 1)
+    if not data:
+        raise HTTPException(400, "The camera frame is empty.")
+    if len(data) > settings.vision_max_upload_bytes:
+        raise HTTPException(413, f"Frame exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
+    try:
+        from backend.app.vision.service import normalize_image
+        from backend.app.vision.face_detection import face_detector
+        frame_result = normalize_image(data, source_id="camera-session")
+        observation = face_detector.detect_frame(frame_result["frame"])
+        record_event("vision.faces.detect", {
+            "face_count": len(observation.faces),
+            "source_id": observation.source_id,
+            "raw_frame_persisted": False,
+        })
+        return observation.model_dump(mode="json")
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
 
 
 @router.post("/vision/realtime/start")
