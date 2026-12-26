@@ -143,7 +143,7 @@ class OpenCVPoseGestureDetector:
                 scale = min(self.INPUT_WIDTH / width, self.INPUT_HEIGHT / height)
                 resized_w, resized_h = max(1, round(width * scale)), max(1, round(height * scale))
                 resized = cv2.resize(image, (resized_w, resized_h))
-                pad_x, pad_y = (self.INPUT_SIZE - resized_w) / 2, (self.INPUT_SIZE - resized_h) / 2
+                pad_x, pad_y = (self.INPUT_WIDTH - resized_w) / 2, (self.INPUT_HEIGHT - resized_h) / 2
                 canvas = np.full((self.INPUT_HEIGHT, self.INPUT_WIDTH, 3), 114, dtype=np.uint8)
                 left, top = round(pad_x), round(pad_y)
                 canvas[top:top + resized_h, left:left + resized_w] = resized
