@@ -193,8 +193,7 @@ Then start the backend and React frontend, connect an IP/USB camera, and explici
 
 ### Step 12 — Local face detection with explicit privacy controls
 
-AURA now has a separate local face-detection adapter using OpenCV's bundled
-`haarcascade_frontalface_default.xml`. It detects face locations and returns
+AURA now has a separate local face-detection adapter using OpenCV's bundled frontal-default, frontal-alt2 and profile Haar cascades. It applies grayscale histogram equalization, a more permissive minimum face size and overlap suppression before returning
 normalized bounding boxes. Haar Cascade does not produce calibrated confidence
 scores, so the UI deliberately does not invent or display a face confidence value.
 
@@ -233,3 +232,13 @@ npm run build
 Then start the backend and React frontend, connect a camera, and explicitly click
 **Enable face detection**. Confirm purple face boxes appear where faces are detected.
 Click **Disable face detection** and confirm the feed continues without face overlays.
+
+
+#### Step 12 detection tuning
+
+The initial single frontal cascade could miss faces under uneven lighting, lower
+resolution or non-frontal angles. The detector now loads the frontal-default,
+frontal-alt2 and profile cascades, applies histogram equalization, uses a smaller
+minimum face window, and merges overlapping boxes from the cascades. It remains
+a lightweight CPU detector; it is not expected to match modern neural face
+detectors in difficult poses or lighting.
