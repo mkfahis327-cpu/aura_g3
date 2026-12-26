@@ -69,3 +69,13 @@ def test_output_parser_rejects_unknown_shape():
     import numpy as np
     with pytest.raises(RuntimeError, match="Expected YOLOv8-pose output"):
         OpenCVPoseGestureDetector._rows(np.zeros((1, 32, 100), dtype=np.float32))
+
+
+def test_pose_detection_api_requires_explicit_consent():
+    import asyncio
+    from fastapi import HTTPException
+    from backend.app.routers.platform import vision_pose_detect
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(vision_pose_detect(file=None, consent=False))
+    assert exc.value.status_code == 403
