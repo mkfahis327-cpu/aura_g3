@@ -102,3 +102,14 @@ def test_face_detector_requires_opencv(monkeypatch):
     frame = VisionFrame(source_id="test-camera", width=200, height=100, data=b"jpeg")
     with pytest.raises(RuntimeError, match="requires opencv-python"):
         OpenCVFaceDetector().detect_frame(frame)
+
+
+
+def test_face_detection_api_requires_explicit_consent():
+    import asyncio
+    from fastapi import HTTPException
+    from backend.app.routers.platform import vision_faces_detect
+
+    with pytest.raises(HTTPException) as exc:
+        asyncio.run(vision_faces_detect(file=None, consent=False))
+    assert exc.value.status_code == 403
