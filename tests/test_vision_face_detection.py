@@ -90,7 +90,6 @@ def test_face_detector_requires_opencv(monkeypatch):
     from backend.app.vision.face_detection import OpenCVFaceDetector
 
     monkeypatch.delitem(sys.modules, "cv2", raising=False)
-    monkeypatch.setitem(sys.modules, "builtins", __builtins__)
     import builtins
     original_import = builtins.__import__
 
