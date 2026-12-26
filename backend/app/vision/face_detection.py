@@ -34,7 +34,8 @@ class OpenCVFaceDetector:
             project_root / "models" / "vision" / "haarcascades",
             Path(getattr(cv2.data, "haarcascades", "")),
         ]
-        configured = __import__("os")..getenv("AURA_VISION_FACE_CASCADE_DIR", "").strip()
+        import os
+        configured = os.getenv("AURA_VISION_FACE_CASCADE_DIR", "").strip()
         if configured:
             candidates.insert(0, Path(configured).expanduser())
         unique = []
