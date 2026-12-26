@@ -60,7 +60,8 @@ def classify_body_gestures(keypoints: list[dict], visibility_threshold: float = 
 class OpenCVPoseGestureDetector:
     """Lazy OpenCV DNN inference for YOLOv8-pose ONNX models on CPU."""
 
-    INPUT_SIZE = 640
+    INPUT_WIDTH = 640
+    INPUT_HEIGHT = 480
     MODEL_NAME = "yolov8n-pose"
 
     def __init__(self, model_path: str | Path | None = None, confidence: float = 0.35, keypoint_confidence: float = 0.35, max_people: int = 10):
@@ -139,14 +140,14 @@ class OpenCVPoseGestureDetector:
                 if image is None:
                     raise ValueError("The frame does not contain a readable image.")
                 height, width = image.shape[:2]
-                scale = min(self.INPUT_SIZE / width, self.INPUT_SIZE / height)
+                scale = min(self.INPUT_WIDTH / width, self.INPUT_HEIGHT / height)
                 resized_w, resized_h = max(1, round(width * scale)), max(1, round(height * scale))
                 resized = cv2.resize(image, (resized_w, resized_h))
                 pad_x, pad_y = (self.INPUT_SIZE - resized_w) / 2, (self.INPUT_SIZE - resized_h) / 2
-                canvas = np.full((self.INPUT_SIZE, self.INPUT_SIZE, 3), 114, dtype=np.uint8)
+                canvas = np.full((self.INPUT_HEIGHT, self.INPUT_WIDTH, 3), 114, dtype=np.uint8)
                 left, top = round(pad_x), round(pad_y)
                 canvas[top:top + resized_h, left:left + resized_w] = resized
-                blob = cv2.dnn.blobFromImage(canvas, 1 / 255.0, (self.INPUT_SIZE, self.INPUT_SIZE), swapRB=True, crop=False)
+                blob = cv2.dnn.blobFromImage(canvas, 1 / 255.0, (self.INPUT_WIDTH, self.INPUT_HEIGHT), swapRB=True, crop=False)
                 self._net.setInput(blob)
                 raw = self._net.forward()
                 rows = self._rows(raw)
@@ -192,6 +193,7 @@ class OpenCVPoseGestureDetector:
                     "status": "completed",
                     "people": people,
                     "person_count": len(people),
+                    "skeleton": [[POSE_KEYPOINTS[a], POSE_KEYPOINTS[b]] for a, b in POSE_SKELETON],
                     "processing_ms": round((time.perf_counter() - started) * 1000, 2),
                     "image_width": width,
                     "image_height": height,
