@@ -10,37 +10,75 @@ from backend.app.vision.models import VisionFrame
 
 
 class OpenCVFaceDetector:
-    """CPU face detector with histogram equalization and frontal/profile cascades."""
+    """CPU face detector with bundled and OpenCV-provided Haar cascades."""
 
     MODEL_NAME = "opencv_haar_frontal_profile"
+    CASCADE_NAMES = (
+        "haarcascade_frontalface_default.xml",
+        "haarcascade_frontalface_alt2.xml",
+        "haarcascade_profileface.xml",
+    )
 
     def __init__(self):
         self._lock = threading.RLock()
         self._classifiers = []
         self._last_error: str | None = None
+        self._searched_paths: list[str] = []
+
+    @staticmethod
+    def _cascade_directories(cv2):
+        # Prefer AURA's bundled assets: some OpenCV wheels (including certain
+        # 5.x builds) expose cv2.data.haarcascades but ship an empty data folder.
+        project_root = Path(__file__).resolve().parents[3]
+        candidates = [
+            project_root / "models" / "vision" / "haarcascades",
+            Path(getattr(cv2.data, "haarcascades", "")),
+        ]
+        configured = __import__("os")..getenv("AURA_VISION_FACE_CASCADE_DIR", "").strip()
+        if configured:
+            candidates.insert(0, Path(configured).expanduser())
+        unique = []
+        seen = set()
+        for candidate in candidates:
+            if not str(candidate):
+                continue
+            resolved = candidate.resolve()
+            if resolved not in seen:
+                seen.add(resolved)
+                unique.append(resolved)
+        return unique
 
     def _load_classifiers(self):
         try:
             import cv2
         except ImportError as exc:
-            raise RuntimeError("Face detection requires opencv-python. Install it in the AURA environment.") from exc
+            self._last_error = "Face detection requires opencv-python in the active AURA environment."
+            raise RuntimeError(self._last_error) from exc
 
-        cascade_dir = Path(cv2.data.haarcascades)
-        cascade_names = (
-            "haarcascade_frontalface_default.xml",
-            "haarcascade_frontalface_alt2.xml",
-            "haarcascade_profileface.xml",
-        )
         classifiers = []
-        for name in cascade_names:
-            path = cascade_dir / name
-            if not path.is_file():
-                continue
-            classifier = cv2.CascadeClassifier(str(path))
-            if not classifier.empty():
-                classifiers.append((name, classifier))
+        searched = []
+        for directory in self._cascade_directories(cv2):
+            searched.append(str(directory))
+            for name in self.CASCADE_NAMES:
+                path = directory / name
+                if not path.is_file():
+                    continue
+                classifier = cv2.CascadeClassifier(str(path))
+                if not classifier.empty():
+                    classifiers.append((name, classifier))
+            if classifiers:
+                break
+
+        self._searched_paths = searched
         if not classifiers:
-            raise RuntimeError("OpenCV could not load any frontal or profile face cascade files.")
+            self._last_error = (
+                "No valid Haar cascade XML files found. Searched: "
+                + "; ".join(searched)
+                + ". Restore the bundled models/vision/haarcascades files or set "
+                  "AURA_VISION_FACE_CASCADE_DIR to a directory containing the XML files."
+            )
+            raise RuntimeError(self._last_error)
+
         self._classifiers = classifiers
         self._last_error = None
         return cv2
@@ -57,6 +95,7 @@ class OpenCVFaceDetector:
                 "model": self.MODEL_NAME,
                 "loaded": bool(self._classifiers),
                 "loaded_cascades": [name for name, _ in self._classifiers],
+                "searched_directories": self._searched_paths,
                 "runtime": "opencv",
                 "execution_provider": "CPU",
                 "preprocessing": ["grayscale", "histogram_equalization"],
@@ -94,24 +133,18 @@ class OpenCVFaceDetector:
                 gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
                 enhanced = cv2.equalizeHist(gray)
                 candidates = []
-                for cascade_name, classifier in self._classifiers:
-                    # Slightly more permissive than the original single-cascade pass.
+                for _, classifier in self._classifiers:
                     rectangles = classifier.detectMultiScale(
-                        enhanced,
-                        scaleFactor=1.08,
-                        minNeighbors=4,
-                        minSize=(24, 24),
+                        enhanced, scaleFactor=1.08, minNeighbors=4, minSize=(24, 24)
                     )
                     for rectangle in rectangles:
                         x, y, box_width, box_height = map(int, rectangle)
-                        x1 = max(0, min(width, x))
-                        y1 = max(0, min(height, y))
+                        x1, y1 = max(0, min(width, x)), max(0, min(height, y))
                         x2 = max(0, min(width, x + box_width))
                         y2 = max(0, min(height, y + box_height))
                         if x2 > x1 and y2 > y1:
                             candidates.append((x1, y1, x2 - x1, y2 - y1))
 
-                # Merge overlapping results from the different cascades.
                 candidates.sort(key=lambda box: box[2] * box[3], reverse=True)
                 selected = []
                 for candidate in candidates:
@@ -120,8 +153,7 @@ class OpenCVFaceDetector:
 
                 faces = [
                     FaceDetection(bbox={
-                        "x1": x / width,
-                        "y1": y / height,
+                        "x1": x / width, "y1": y / height,
                         "x2": (x + box_width) / width,
                         "y2": (y + box_height) / height,
                     })
