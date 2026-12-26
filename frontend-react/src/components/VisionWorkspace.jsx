@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square } from "lucide-react";
+import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square, Eye } from "lucide-react";
 import {
   getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource,
   startVisionDetection, submitVisionDetectionFrame, getLatestVisionDetection,
-  getVisionDetectionStatus, stopVisionDetection,
+  getVisionDetectionStatus, stopVisionDetection, detectFaces,
 } from "../services/api";
 
 function VisionWorkspace({ backendOnline }) {
@@ -14,6 +14,9 @@ function VisionWorkspace({ backendOnline }) {
   const [connecting, setConnecting] = useState(false);
   const [detectionRunning, setDetectionRunning] = useState(false);
   const [detectionBusy, setDetectionBusy] = useState(false);
+  const [faceDetectionRunning, setFaceDetectionRunning] = useState(false);
+  const [faceDetection, setFaceDetection] = useState(null);
+  const [faceDetectionBusy, setFaceDetectionBusy] = useState(false);
   const [frameUrl, setFrameUrl] = useState("");
   const [frameInfo, setFrameInfo] = useState(null);
   const [detection, setDetection] = useState(null);
@@ -24,10 +27,12 @@ function VisionWorkspace({ backendOnline }) {
   const timerRef = useRef(null);
   const sourceRef = useRef(source);
   const detectionActiveRef = useRef(false);
+  const faceDetectionActiveRef = useRef(false);
   const lastSequenceRef = useRef(null);
   const lastDetectionAtRef = useRef(0);
   sourceRef.current = source;
   detectionActiveRef.current = detectionRunning;
+  faceDetectionActiveRef.current = faceDetectionRunning;
 
   const refreshFrame = useCallback(async () => {
     if (pollRef.current) return;
@@ -39,7 +44,10 @@ function VisionWorkspace({ backendOnline }) {
         setFrameInfo(result.frame || null);
         setLastUpdated(new Date().toLocaleTimeString());
 
-        if (detectionActiveRef.current) {
+        if (faceDetectionActiveRef.current) {
+          const faceResult = await detectFaces(result.jpeg_base64, true);
+          setFaceDetection(faceResult);
+        } else if (detectionActiveRef.current) {
           await submitVisionDetectionFrame(result.jpeg_base64);
           // Inference is asynchronous; poll briefly for the result of this frame.
           for (let attempt = 0; attempt < 4; attempt += 1) {
@@ -76,7 +84,7 @@ function VisionWorkspace({ backendOnline }) {
     const tick = async () => {
       if (cancelled) return;
       await refreshFrame();
-      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : 250);
+      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : faceDetectionActiveRef.current ? 500 : 250);
     };
     tick();
     return () => {
@@ -139,6 +147,23 @@ function VisionWorkspace({ backendOnline }) {
     }
   }
 
+  async function handleStartFaceDetection() {
+    setFaceDetectionBusy(true);
+    setError("");
+    setFaceDetection(null);
+    try {
+      // Clicking this control is the explicit, session-scoped consent action.
+      setFaceDetectionRunning(true);
+    } finally {
+      setFaceDetectionBusy(false);
+    }
+  }
+
+  function handleStopFaceDetection() {
+    setFaceDetectionRunning(false);
+    setFaceDetection(null);
+  }
+
   async function handleStop() {
     setConnecting(true);
     try {
@@ -146,6 +171,10 @@ function VisionWorkspace({ backendOnline }) {
         await stopVisionDetection();
         setDetectionRunning(false);
         setDetection(null);
+      }
+      if (faceDetectionRunning) {
+        setFaceDetectionRunning(false);
+        setFaceDetection(null);
       }
       await stopVisionSource(source);
       setRunning(false);
@@ -264,9 +293,29 @@ function VisionWorkspace({ backendOnline }) {
               {detection?.status === "completed" && detections.length === 0 && <small className="aura-vision-model">No objects detected in the latest frame.</small>}
             </div>
 
+            <div className="aura-vision-face-controls">
+              <div className="aura-vision-section-title">FACE DETECTION / PRIVACY MODE</div>
+              <p>Detect face locations locally. This does not identify people or estimate identity.</p>
+              {!faceDetectionRunning ? (
+                <button className="bw-primary-btn" type="button" onClick={handleStartFaceDetection} disabled={!running || !backendOnline || detectionRunning || faceDetectionBusy || connecting}>
+                  <Eye size={15} /> {faceDetectionBusy ? "Enabling…" : "Enable face detection"}
+                </button>
+              ) : (
+                <button className="bw-primary-btn is-stop" type="button" onClick={handleStopFaceDetection} disabled={faceDetectionBusy}>
+                  <Square size={14} /> Disable face detection
+                </button>
+              )}
+              <div className="aura-vision-metrics">
+                <div><strong>{faceDetection ? faceDetection.faces.length : "—"}</strong><span>Faces</span></div>
+                <div><strong>{faceDetection ? Number(faceDetection.processing_ms || 0).toFixed(0) + " ms" : "—"}</strong><span>Processing</span></div>
+                <div><strong>LOCAL</strong><span>Processing</span></div>
+              </div>
+              <small className="aura-vision-model">OpenCV Haar Cascade · no calibrated confidence score</small>
+              <small className="aura-vision-model">Recognition: not implemented · no face templates stored</small>
+            </div>
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
-              <p>AURA does not open a camera when this page loads. Capture begins only after you select Start camera. Detection runs only after you explicitly select Start detection.</p>
+              <p>AURA does not open a camera when this page loads. Camera access and object detection require explicit actions. Face detection requires a separate opt-in and can be disabled at any time. Frames are processed locally and are not stored; face recognition is not implemented.</p>
             </div>
           </aside>
 
@@ -284,18 +333,18 @@ function VisionWorkspace({ backendOnline }) {
                     : "100%",
                 }}>
                   <img src={frameUrl} alt="Live camera preview" />
-                  {detectionRunning && detection && (
-                    <div className="aura-vision-overlay" aria-label="Detected objects">
-                      {detections.map((item, index) => {
+                  {((detectionRunning && detection) || (faceDetectionRunning && faceDetection)) && (
+                    <div className={"aura-vision-overlay " + (faceDetectionRunning ? "is-face-overlay" : "")} aria-label={faceDetectionRunning ? "Detected face locations" : "Detected objects"}>
+                      {(faceDetectionRunning ? (faceDetection?.faces || []) : detections).map((item, index) => {
                         const box = item.bbox || {};
                         const left = Math.max(0, Math.min(100, Number(box.x1 || 0) * 100));
                         const top = Math.max(0, Math.min(100, Number(box.y1 || 0) * 100));
                         const width = Math.max(0, Math.min(100 - left, (Number(box.x2 || 0) - Number(box.x1 || 0)) * 100));
                         const height = Math.max(0, Math.min(100 - top, (Number(box.y2 || 0) - Number(box.y1 || 0)) * 100));
-                        const confidence = `${(Number(item.confidence || 0) * 100).toFixed(1)}%`;
+                        const confidence = item.confidence == null ? "" : " · " + (Number(item.confidence) * 100).toFixed(1) + "%";
                         return (
-                          <div className="aura-vision-box" key={item.detection_id || item.track_id || `${item.label}-${index}`} style={{left:`${left}%`,top:`${top}%`,width:`${width}%`,height:`${height}%`}}>
-                            <span className="aura-vision-box-label">{item.label} · {confidence}{item.track_id ? ` · ${item.track_id.slice(-6)}` : ""}</span>
+                          <div className="aura-vision-box" key={item.detection_id || item.track_id || (item.label || "face") + "-" + index} style={{left:left + "%",top:top + "%",width:width + "%",height:height + "%"}}>
+                            <span className="aura-vision-box-label">{item.label || "face"}{confidence}{item.track_id ? " · " + item.track_id.slice(-6) : ""}</span>
                           </div>
                         );
                       })}
@@ -310,12 +359,21 @@ function VisionWorkspace({ backendOnline }) {
                 </div>
               )}
               {running && <span className="aura-vision-live-dot"><i /> LIVE</span>}
-              {detectionRunning && <span className="aura-vision-detect-dot"><ScanEye size={12} /> DETECTING</span>}
+              {detectionRunning && <span className="aura-vision-detect-dot"><ScanEye size={12} /> DETECTING OBJECTS</span>}
+              {faceDetectionRunning && <span className="aura-vision-detect-dot is-face"><Eye size={12} /> FACE DETECTION</span>}
             </div>
             <div className="aura-vision-preview-foot">
               <span>{lastUpdated ? `Last frame: ${lastUpdated}` : "No frames received"}</span>
-              <span>{detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
+              <span>{faceDetectionRunning ? "Local face detection active" : detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
             </div>
+            {faceDetection && faceDetection.faces.length > 0 && (
+              <div className="aura-vision-detection-list">
+                <div className="aura-vision-section-title">FACE LOCATIONS</div>
+                <div className="aura-vision-detection-chips">
+                  {faceDetection.faces.map((face, index) => <span key={face.detection_id}><strong>Face {index + 1}</strong> · detected</span>)}
+                </div>
+              </div>
+            )}
             {detection && detections.length > 0 && (
               <div className="aura-vision-detection-list">
                 <div className="aura-vision-section-title">LATEST DETECTIONS</div>
