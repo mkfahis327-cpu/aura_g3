@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square, Eye } from "lucide-react";
+import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square, Eye, Activity } from "lucide-react";
 import {
   getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource,
   startVisionDetection, submitVisionDetectionFrame, getLatestVisionDetection,
-  getVisionDetectionStatus, stopVisionDetection, detectFaces,
+  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose,
 } from "../services/api";
 
 function VisionWorkspace({ backendOnline }) {
@@ -17,6 +17,9 @@ function VisionWorkspace({ backendOnline }) {
   const [faceDetectionRunning, setFaceDetectionRunning] = useState(false);
   const [faceDetection, setFaceDetection] = useState(null);
   const [faceDetectionBusy, setFaceDetectionBusy] = useState(false);
+  const [poseDetectionRunning, setPoseDetectionRunning] = useState(false);
+  const [poseDetection, setPoseDetection] = useState(null);
+  const [poseDetectionBusy, setPoseDetectionBusy] = useState(false);
   const [frameUrl, setFrameUrl] = useState("");
   const [frameInfo, setFrameInfo] = useState(null);
   const [detection, setDetection] = useState(null);
@@ -28,11 +31,13 @@ function VisionWorkspace({ backendOnline }) {
   const sourceRef = useRef(source);
   const detectionActiveRef = useRef(false);
   const faceDetectionActiveRef = useRef(false);
+  const poseDetectionActiveRef = useRef(false);
   const lastSequenceRef = useRef(null);
   const lastDetectionAtRef = useRef(0);
   sourceRef.current = source;
   detectionActiveRef.current = detectionRunning;
   faceDetectionActiveRef.current = faceDetectionRunning;
+  poseDetectionActiveRef.current = poseDetectionRunning;
 
   const refreshFrame = useCallback(async () => {
     if (pollRef.current) return;
@@ -47,6 +52,9 @@ function VisionWorkspace({ backendOnline }) {
         if (faceDetectionActiveRef.current) {
           const faceResult = await detectFaces(result.jpeg_base64, true);
           setFaceDetection(faceResult);
+        } else if (poseDetectionActiveRef.current) {
+          const poseResult = await detectPose(result.jpeg_base64, true);
+          setPoseDetection(poseResult);
         } else if (detectionActiveRef.current) {
           await submitVisionDetectionFrame(result.jpeg_base64);
           // Inference is asynchronous; poll briefly for the result of this frame.
@@ -84,7 +92,7 @@ function VisionWorkspace({ backendOnline }) {
     const tick = async () => {
       if (cancelled) return;
       await refreshFrame();
-      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : faceDetectionActiveRef.current ? 500 : 250);
+      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : poseDetectionActiveRef.current ? 350 : faceDetectionActiveRef.current ? 500 : 250);
     };
     tick();
     return () => {
@@ -164,6 +172,23 @@ function VisionWorkspace({ backendOnline }) {
     setFaceDetection(null);
   }
 
+  async function handleStartPoseDetection() {
+    setPoseDetectionBusy(true);
+    setError("");
+    setPoseDetection(null);
+    try {
+      // Clicking this control is the explicit, session-scoped consent action.
+      setPoseDetectionRunning(true);
+    } finally {
+      setPoseDetectionBusy(false);
+    }
+  }
+
+  function handleStopPoseDetection() {
+    setPoseDetectionRunning(false);
+    setPoseDetection(null);
+  }
+
   async function handleStop() {
     setConnecting(true);
     try {
@@ -175,6 +200,10 @@ function VisionWorkspace({ backendOnline }) {
       if (faceDetectionRunning) {
         setFaceDetectionRunning(false);
         setFaceDetection(null);
+      }
+      if (poseDetectionRunning) {
+        setPoseDetectionRunning(false);
+        setPoseDetection(null);
       }
       await stopVisionSource(source);
       setRunning(false);
@@ -276,7 +305,7 @@ function VisionWorkspace({ backendOnline }) {
               <div className="aura-vision-section-title">OBJECT DETECTION</div>
               <p>Run local YOLOv8n inference on frames from the active camera.</p>
               {!detectionRunning ? (
-                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || faceDetectionRunning || connecting}>
+                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || faceDetectionRunning || poseDetectionRunning || connecting}>
                   <ScanEye size={15} /> {detectionBusy ? "Starting…" : "Start detection"}
                 </button>
               ) : (
@@ -297,7 +326,7 @@ function VisionWorkspace({ backendOnline }) {
               <div className="aura-vision-section-title">FACE DETECTION / PRIVACY MODE</div>
               <p>Detect face locations locally. This does not identify people or estimate identity.</p>
               {!faceDetectionRunning ? (
-                <button className="bw-primary-btn" type="button" onClick={handleStartFaceDetection} disabled={!running || !backendOnline || detectionRunning || faceDetectionBusy || connecting}>
+                <button className="bw-primary-btn" type="button" onClick={handleStartFaceDetection} disabled={!running || !backendOnline || detectionRunning || poseDetectionRunning || faceDetectionBusy || connecting}>
                   <Eye size={15} /> {faceDetectionBusy ? "Enabling…" : "Enable face detection"}
                 </button>
               ) : (
@@ -312,6 +341,26 @@ function VisionWorkspace({ backendOnline }) {
               </div>
               <small className="aura-vision-model">OpenCV Haar Cascade · no calibrated confidence score</small>
               <small className="aura-vision-model">Recognition: not implemented · no face templates stored</small>
+            </div>
+            <div className="aura-vision-face-controls">
+              <div className="aura-vision-section-title">POSE & BODY GESTURES / OPENCV DNN</div>
+              <p>Estimate 17 body landmarks and classify simple postures locally. This does not identify people.</p>
+              {!poseDetectionRunning ? (
+                <button className="bw-primary-btn" type="button" onClick={handleStartPoseDetection} disabled={!running || !backendOnline || detectionRunning || faceDetectionRunning || poseDetectionBusy || connecting}>
+                  <Activity size={15} /> {poseDetectionBusy ? "Enabling…" : "Enable pose detection"}
+                </button>
+              ) : (
+                <button className="bw-primary-btn is-stop" type="button" onClick={handleStopPoseDetection} disabled={poseDetectionBusy}>
+                  <Square size={14} /> Disable pose detection
+                </button>
+              )}
+              <div className="aura-vision-metrics">
+                <div><strong>{poseDetection ? poseDetection.person_count : "—"}</strong><span>People</span></div>
+                <div><strong>{poseDetection ? Number(poseDetection.processing_ms || 0).toFixed(0) + " ms" : "—"}</strong><span>Processing</span></div>
+                <div><strong>17</strong><span>Keypoints</span></div>
+              </div>
+              <small className="aura-vision-model">OpenCV DNN · CPU · YOLOv8n-pose ONNX</small>
+              <small className="aura-vision-model">Body postures: arms raised, T-pose, hands on hips</small>
             </div>
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
@@ -350,6 +399,25 @@ function VisionWorkspace({ backendOnline }) {
                       })}
                     </div>
                   )}
+                  {poseDetectionRunning && poseDetection && (
+                    <svg className="aura-vision-pose-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Human pose skeleton">
+                      {poseDetection.people.map((person, personIndex) => {
+                        const byName = Object.fromEntries((person.keypoints || []).map((point) => [point.name, point]));
+                        return (
+                          <g key={"pose-" + personIndex}>
+                            {(poseDetection.skeleton || []).map(([from, to]) => {
+                              const a = byName[from], b = byName[to];
+                              if (!a || !b || Number(a.visibility) < 0.35 || Number(b.visibility) < 0.35) return null;
+                              return <line key={from + "-" + to} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#39e6ad" strokeWidth="0.004" vectorEffect="non-scaling-stroke" />;
+                            })}
+                            {(person.keypoints || []).filter((point) => Number(point.visibility) >= 0.35).map((point) => (
+                              <circle key={point.name} cx={point.x} cy={point.y} r="0.006" fill="#f8fbff" stroke="#39e6ad" strokeWidth="0.002" vectorEffect="non-scaling-stroke" />
+                            ))}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  )}
                 </div>
               ) : (
                 <div className="aura-vision-empty">
@@ -361,6 +429,7 @@ function VisionWorkspace({ backendOnline }) {
               {running && <span className="aura-vision-live-dot"><i /> LIVE</span>}
               {detectionRunning && <span className="aura-vision-detect-dot"><ScanEye size={12} /> DETECTING OBJECTS</span>}
               {faceDetectionRunning && <span className="aura-vision-detect-dot is-face"><Eye size={12} /> FACE DETECTION</span>}
+              {poseDetectionRunning && <span className="aura-vision-detect-dot is-face"><Activity size={12} /> POSE & GESTURES</span>}
             </div>
             <div className="aura-vision-preview-foot">
               <span>{lastUpdated ? `Last frame: ${lastUpdated}` : "No frames received"}</span>
@@ -371,6 +440,18 @@ function VisionWorkspace({ backendOnline }) {
                 <div className="aura-vision-section-title">FACE LOCATIONS</div>
                 <div className="aura-vision-detection-chips">
                   {faceDetection.faces.map((face, index) => <span key={face.detection_id}><strong>Face {index + 1}</strong> · detected</span>)}
+                </div>
+              </div>
+            )}
+            {poseDetection && poseDetection.people.length > 0 && (
+              <div className="aura-vision-detection-list">
+                <div className="aura-vision-section-title">BODY POSTURES</div>
+                <div className="aura-vision-detection-chips">
+                  {poseDetection.people.map((person, index) => (
+                    <span key={"person-" + index}>
+                      <strong>Person {index + 1}</strong> · {(person.gestures || ["unknown"]).join(", ").replaceAll("_", " ")}
+                    </span>
+                  ))}
                 </div>
               </div>
             )}
