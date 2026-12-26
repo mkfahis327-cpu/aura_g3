@@ -433,7 +433,7 @@ function VisionWorkspace({ backendOnline }) {
             </div>
             <div className="aura-vision-preview-foot">
               <span>{lastUpdated ? `Last frame: ${lastUpdated}` : "No frames received"}</span>
-              <span>{faceDetectionRunning ? "Local face detection active" : detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
+              <span>{poseDetectionRunning ? "OpenCV pose inference active" : faceDetectionRunning ? "Local face detection active" : detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
             </div>
             {faceDetection && faceDetection.faces.length > 0 && (
               <div className="aura-vision-detection-list">
