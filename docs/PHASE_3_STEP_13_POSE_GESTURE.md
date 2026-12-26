@@ -9,7 +9,7 @@ Run from the repository root:
 ```powershell
 New-Item -ItemType Directory -Force models\vision | Out-Null
 $ModelPath = "models\vision\yolov8n-pose.onnx"
-$ModelUrl = "https://github.com/ultralytics/assets/releases/download/v8.3.0/yolov8n-pose.onnx"
+$ModelUrl = "https://huggingface.co/unileon-robotics/YOLO8-ONNX/resolve/main/yolov8n-pose.onnx"
 Invoke-WebRequest -Uri $ModelUrl -OutFile $ModelPath
 if ((Get-Item $ModelPath).Length -lt 1000000) {
     Remove-Item $ModelPath
@@ -17,7 +17,7 @@ if ((Get-Item $ModelPath).Length -lt 1000000) {
 }
 ```
 
-The model is not committed to Git. Set `AURA_VISION_POSE_MODEL_PATH` to use another compatible YOLOv8-pose ONNX export. The default path is `models/vision/yolov8n-pose.onnx`.
+The model is not committed to Git. This ONNX export is distributed under AGPL-3.0; review the model license before redistributing AURA or offering it as a network service. Set `AURA_VISION_POSE_MODEL_PATH` to use another compatible YOLOv8-pose ONNX export. The default path is `models/vision/yolov8n-pose.onnx`.
 
 ## Runtime
 
