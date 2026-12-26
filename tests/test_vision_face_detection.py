@@ -116,3 +116,34 @@ def test_face_detection_api_requires_explicit_consent():
     with pytest.raises(HTTPException) as exc:
         asyncio.run(vision_faces_detect(file=None, consent=False))
     assert exc.value.status_code == 403
+
+
+def test_face_detector_uses_yunet_when_available(monkeypatch):
+    from backend.app.vision.face_detection import OpenCVFaceDetector
+
+    class FakeYuNet:
+        def setInputSize(self, size):
+            assert size == (200, 100)
+
+        def detect(self, image):
+            return 1, [[20.0, 10.0, 40.0, 50.0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0.95]]
+
+    monkeypatch.setattr("pathlib.Path.is_file", lambda self: True)
+    cv2 = SimpleNamespace(
+        FaceDetectorYN_create=lambda *args: FakeYuNet(),
+        IMREAD_COLOR=1,
+        imdecode=lambda data, mode: FakeImage(),
+    )
+    numpy = SimpleNamespace(uint8="uint8", frombuffer=lambda data, dtype: data)
+    monkeypatch.setitem(sys.modules, "cv2", cv2)
+    monkeypatch.setitem(sys.modules, "numpy", numpy)
+
+    frame = VisionFrame(source_id="yunet-camera", width=200, height=100, data=b"jpeg")
+    result = OpenCVFaceDetector().detect_frame(frame)
+
+    assert result.model == "opencv_yunet_2026may"
+    assert len(result.faces) == 1
+    assert result.faces[0].bbox.model_dump() == {
+        "x1": 0.1, "y1": 0.1, "x2": 0.3, "y2": 0.6
+    }
+    assert result.privacy["identity_recognition"] == "not_implemented"
