@@ -276,7 +276,7 @@ function VisionWorkspace({ backendOnline }) {
               <div className="aura-vision-section-title">OBJECT DETECTION</div>
               <p>Run local YOLOv8n inference on frames from the active camera.</p>
               {!detectionRunning ? (
-                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || connecting}>
+                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || faceDetectionRunning || connecting}>
                   <ScanEye size={15} /> {detectionBusy ? "Starting…" : "Start detection"}
                 </button>
               ) : (
