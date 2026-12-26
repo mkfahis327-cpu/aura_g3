@@ -81,7 +81,12 @@ class OpenCVFaceDetector:
                 if not model_path.is_file():
                     continue
                 try:
-                    detector = cv2.FaceDetectorYN.create(
+                    create_detector = getattr(getattr(cv2, "FaceDetectorYN", None), "create", None)
+                    if create_detector is None:
+                        create_detector = getattr(cv2, "FaceDetectorYN_create", None)
+                    if create_detector is None:
+                        continue
+                    detector = create_detector(
                         str(model_path), "", (320, 320), 0.6, 0.3, 5000
                     )
                     if detector is not None:
