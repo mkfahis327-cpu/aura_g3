@@ -151,6 +151,26 @@ class OpenCVFaceDetector:
                 "last_error": self._last_error,
             }
 
+    @staticmethod
+    def _iou(a, b) -> float:
+        ax, ay, aw, ah = a
+        bx, by, bw, bh = b
+        x1, y1 = max(ax, bx), max(ay, by)
+        x2, y2 = min(ax + aw, bx + bw), min(ay + ah, by + bh)
+        intersection = max(0.0, x2 - x1) * max(0.0, y2 - y1)
+        union = aw * ah + bw * bh - intersection
+        return intersection / union if union > 0 else 0.0
+
+    @classmethod
+    def _suppress_duplicates(cls, boxes, threshold: float = 0.35):
+        """Merge overlapping detections produced by frontal/profile cascades."""
+        ordered = sorted(boxes, key=lambda box: box[2] * box[3], reverse=True)
+        selected = []
+        for candidate in ordered:
+            if not any(cls._iou(candidate, existing) >= threshold for existing in selected):
+                selected.append(candidate)
+        return selected
+
     def detect_frame(self, frame: VisionFrame) -> FaceDetectionObservation:
         started = time.perf_counter()
         with self._lock:
@@ -194,6 +214,7 @@ class OpenCVFaceDetector:
                             x2, y2 = max(0, min(width, x + box_width)), max(0, min(height, y + box_height))
                             if x2 > x1 and y2 > y1:
                                 candidates.append((x1, y1, x2 - x1, y2 - y1))
+                    candidates = self._suppress_duplicates(candidates)
 
                 faces = [
                     FaceDetection(bbox={
