@@ -1,4 +1,4 @@
-"""Local OpenCV Haar face detection. This module never identifies people."""
+"""Local, privacy-conscious OpenCV face-location detection; never identifies people."""
 from __future__ import annotations
 
 import threading
@@ -10,25 +10,38 @@ from backend.app.vision.models import VisionFrame
 
 
 class OpenCVFaceDetector:
-    """Lazy CPU face detector using OpenCV's bundled frontal-face cascade."""
+    """CPU face detector with histogram equalization and frontal/profile cascades."""
 
-    MODEL_NAME = "opencv_haarcascade_frontalface_default"
+    MODEL_NAME = "opencv_haar_frontal_profile"
 
     def __init__(self):
         self._lock = threading.RLock()
-        self._classifier = None
+        self._classifiers = []
         self._last_error: str | None = None
 
-    def _load_classifier(self):
+    def _load_classifiers(self):
         try:
             import cv2
         except ImportError as exc:
             raise RuntimeError("Face detection requires opencv-python. Install it in the AURA environment.") from exc
-        cascade_path = Path(cv2.data.haarcascades) / "haarcascade_frontalface_default.xml"
-        classifier = cv2.CascadeClassifier(str(cascade_path))
-        if classifier.empty():
-            raise RuntimeError("OpenCV could not load its bundled frontal-face cascade.")
-        self._classifier = classifier
+
+        cascade_dir = Path(cv2.data.haarcascades)
+        cascade_names = (
+            "haarcascade_frontalface_default.xml",
+            "haarcascade_frontalface_alt2.xml",
+            "haarcascade_profileface.xml",
+        )
+        classifiers = []
+        for name in cascade_names:
+            path = cascade_dir / name
+            if not path.is_file():
+                continue
+            classifier = cv2.CascadeClassifier(str(path))
+            if not classifier.empty():
+                classifiers.append((name, classifier))
+        if not classifiers:
+            raise RuntimeError("OpenCV could not load any frontal or profile face cascade files.")
+        self._classifiers = classifiers
         self._last_error = None
         return cv2
 
@@ -42,19 +55,31 @@ class OpenCVFaceDetector:
             return {
                 "available": available,
                 "model": self.MODEL_NAME,
-                "loaded": self._classifier is not None,
+                "loaded": bool(self._classifiers),
+                "loaded_cascades": [name for name, _ in self._classifiers],
                 "runtime": "opencv",
                 "execution_provider": "CPU",
+                "preprocessing": ["grayscale", "histogram_equalization"],
                 "identity_recognition": "not_implemented",
                 "last_error": self._last_error,
             }
+
+    @staticmethod
+    def _iou(a, b):
+        ax, ay, aw, ah = a
+        bx, by, bw, bh = b
+        x1, y1 = max(ax, bx), max(ay, by)
+        x2, y2 = min(ax + aw, bx + bw), min(ay + ah, by + bh)
+        intersection = max(0, x2 - x1) * max(0, y2 - y1)
+        union = aw * ah + bw * bh - intersection
+        return intersection / union if union else 0.0
 
     def detect_frame(self, frame: VisionFrame) -> FaceDetectionObservation:
         started = time.perf_counter()
         with self._lock:
             try:
-                if self._classifier is None:
-                    cv2 = self._load_classifier()
+                if not self._classifiers:
+                    cv2 = self._load_classifiers()
                 else:
                     import cv2
                 import numpy as np
@@ -65,28 +90,43 @@ class OpenCVFaceDetector:
                 height, width = image.shape[:2]
                 if height <= 0 or width <= 0:
                     raise ValueError("The frame has invalid dimensions.")
+
                 gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
-                # Haar cascades return rectangles, not calibrated confidence scores.
-                rectangles = self._classifier.detectMultiScale(
-                    gray,
-                    scaleFactor=1.1,
-                    minNeighbors=5,
-                    minSize=(30, 30),
-                )
-                faces = []
-                for x, y, box_width, box_height in rectangles:
-                    x1 = max(0, min(width, int(x)))
-                    y1 = max(0, min(height, int(y)))
-                    x2 = max(0, min(width, int(x + box_width)))
-                    y2 = max(0, min(height, int(y + box_height)))
-                    if x2 <= x1 or y2 <= y1:
-                        continue
-                    faces.append(FaceDetection(bbox={
-                        "x1": x1 / width,
-                        "y1": y1 / height,
-                        "x2": x2 / width,
-                        "y2": y2 / height,
-                    }))
+                enhanced = cv2.equalizeHist(gray)
+                candidates = []
+                for cascade_name, classifier in self._classifiers:
+                    # Slightly more permissive than the original single-cascade pass.
+                    rectangles = classifier.detectMultiScale(
+                        enhanced,
+                        scaleFactor=1.08,
+                        minNeighbors=4,
+                        minSize=(24, 24),
+                    )
+                    for rectangle in rectangles:
+                        x, y, box_width, box_height = map(int, rectangle)
+                        x1 = max(0, min(width, x))
+                        y1 = max(0, min(height, y))
+                        x2 = max(0, min(width, x + box_width))
+                        y2 = max(0, min(height, y + box_height))
+                        if x2 > x1 and y2 > y1:
+                            candidates.append((x1, y1, x2 - x1, y2 - y1))
+
+                # Merge overlapping results from the different cascades.
+                candidates.sort(key=lambda box: box[2] * box[3], reverse=True)
+                selected = []
+                for candidate in candidates:
+                    if not any(self._iou(candidate, existing) >= 0.35 for existing in selected):
+                        selected.append(candidate)
+
+                faces = [
+                    FaceDetection(bbox={
+                        "x1": x / width,
+                        "y1": y / height,
+                        "x2": (x + box_width) / width,
+                        "y2": (y + box_height) / height,
+                    })
+                    for x, y, box_width, box_height in selected
+                ]
                 return FaceDetectionObservation(
                     source_id=frame.source_id,
                     model=self.MODEL_NAME,
