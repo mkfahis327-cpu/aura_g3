@@ -52,8 +52,8 @@ def test_face_detector_returns_normalized_boxes_without_identity(monkeypatch):
     assert result.task == "face_detection"
     assert result.model == "opencv_haarcascade_frontalface_default"
     assert len(result.faces) == 2
-    assert result.faces[0].bbox == {"x1": 0.1, "y1": 0.1, "x2": 0.3, "y2": 0.6}
-    assert result.faces[1].bbox == {"x1": 0.9, "y1": 0.8, "x2": 1.0, "y2": 1.0}
+    assert result.faces[0].bbox.model_dump() == {"x1": 0.1, "y1": 0.1, "x2": 0.3, "y2": 0.6}
+    assert result.faces[1].bbox.model_dump() == {"x1": 0.9, "y1": 0.8, "x2": 1.0, "y2": 1.0}
     assert result.privacy["raw_frame_persisted"] is False
     assert result.privacy["biometric_template_created"] is False
     assert result.privacy["identity_recognition"] == "not_implemented"
