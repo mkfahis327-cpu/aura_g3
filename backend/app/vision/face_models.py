@@ -4,11 +4,13 @@ from uuid import uuid4
 
 from pydantic import BaseModel, Field
 
+from backend.app.vision.models import BoundingBox
+
 
 class FaceDetection(BaseModel):
     detection_id: str = Field(default_factory=lambda: str(uuid4()))
     label: str = "face"
-    bbox: dict[str, float]
+    bbox: BoundingBox
 
 
 class FaceDetectionObservation(BaseModel):
