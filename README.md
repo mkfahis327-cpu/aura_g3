@@ -112,3 +112,8 @@ pytest -q
 ## Security
 
 Read [docs/SECURITY.md](docs/SECURITY.md). Never commit real API keys. The agent baseline proposes plans but does not run arbitrary commands or control physical actuators. Do not expose the development server publicly without authentication, HTTPS and firewall controls.
+
+
+### Phase 3 – Step 14: Scene Understanding and World Entity Integration
+
+AURA can compose object, anonymous face-location and body-pose observations into a structured scene summary. Object and pose observations update the shared world-entity store using normalized image-plane coordinates. Face boxes and raw frames are not persisted, and identity recognition remains unimplemented. See `docs/PHASE_3_STEP_14_SCENE_UNDERSTANDING.md`.
