@@ -3,7 +3,7 @@ import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square,
 import {
   getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource,
   startVisionDetection, submitVisionDetectionFrame, getLatestVisionDetection,
-  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose,
+  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose, understandVisionScene,
 } from "../services/api";
 
 function VisionWorkspace({ backendOnline }) {
@@ -25,6 +25,8 @@ function VisionWorkspace({ backendOnline }) {
   const [detection, setDetection] = useState(null);
   const [detectionFps, setDetectionFps] = useState(0);
   const [error, setError] = useState("");
+  const [scene, setScene] = useState(null);
+  const [sceneBusy, setSceneBusy] = useState(false);
   const [lastUpdated, setLastUpdated] = useState("");
   const pollRef = useRef(false);
   const timerRef = useRef(null);
@@ -229,6 +231,38 @@ function VisionWorkspace({ backendOnline }) {
     }
   }
 
+  async function handleUnderstandScene() {
+    setSceneBusy(true);
+    setError("");
+    try {
+      const result = await understandVisionScene({
+        source_id: detection?.source_id || faceDetection?.source_id || poseDetection?.source_id || source,
+        objects: (detection?.detections || []).map((item) => ({
+          label: item.label,
+          confidence: item.confidence ?? 1,
+          bbox: item.bbox,
+          track_id: item.track_id || null,
+          attributes: item.attributes || {},
+        })),
+        faces: (faceDetection?.faces || []).map((item) => ({
+          label: "face",
+          confidence: 1,
+          bbox: item.bbox,
+        })),
+        people: (poseDetection?.people || []).map((item) => ({
+          confidence: item.confidence ?? 1,
+          bbox: item.bbox,
+          gestures: item.gestures || [],
+        })),
+      });
+      setScene(result);
+    } catch (err) {
+      setError(err.message || "Scene understanding failed.");
+    } finally {
+      setSceneBusy(false);
+    }
+  }
+
   function handleCapture() {
     if (!frameUrl) return;
     const anchor = document.createElement("a");
@@ -361,6 +395,25 @@ function VisionWorkspace({ backendOnline }) {
               </div>
               <small className="aura-vision-model">OpenCV DNN · CPU · YOLOv8n-pose ONNX</small>
               <small className="aura-vision-model">16 posture classes · arm positions, crossed/clasped hands, balance and lower-body poses</small>
+            </div>
+            <div className="aura-vision-face-controls aura-vision-scene-controls">
+              <div className="aura-vision-section-title">SCENE UNDERSTANDING / WORLD ENTITIES</div>
+              <p>Combine the latest object, face-location and pose observations into a structured scene summary.</p>
+              <button className="bw-primary-btn" type="button" onClick={handleUnderstandScene} disabled={!backendOnline || sceneBusy || (!detection && !faceDetection && !poseDetection)}>
+                <Activity size={15} /> {sceneBusy ? "Understanding scene…" : "Understand current scene"}
+              </button>
+              {scene && (
+                <div className="aura-vision-scene-result" aria-live="polite">
+                  <strong>Scene summary</strong>
+                  <p>{scene.summary}</p>
+                  <div className="aura-vision-metrics">
+                    <div><strong>{scene.counts.objects}</strong><span>Objects</span></div>
+                    <div><strong>{scene.counts.people}</strong><span>People</span></div>
+                    <div><strong>{scene.counts.world_entities_upserted}</strong><span>World entities</span></div>
+                  </div>
+                  <small className="aura-vision-model">World entity records updated · face boxes are not persisted · no identity recognition</small>
+                </div>
+              )}
             </div>
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
