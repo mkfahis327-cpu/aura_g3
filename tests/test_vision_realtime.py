@@ -98,8 +98,11 @@ def test_realtime_counts_detector_failures_without_killing_worker():
     while manager.status()["failed_frames"] < 1 and time.time() < deadline:
         time.sleep(0.01)
     status = manager.status()
-    manager.stop()
-
     assert status["failed_frames"] == 1
     assert "synthetic inference failure" in status["last_error"]
-    assert status["running"] is False
+    # A failed frame must not kill the worker; stop it explicitly afterwards.
+    assert status["running"] is True
+
+    manager.stop()
+    stopped_status = manager.status()
+    assert stopped_status["running"] is False
