@@ -37,6 +37,11 @@ class ScenePerson(BaseModel):
     bbox: dict[str, float]
     gestures: list[str] = Field(default_factory=list, max_length=20)
 
+    @field_validator("bbox")
+    @classmethod
+    def validate_bbox(cls, value):
+        return SceneItem(label="person", bbox=value).bbox
+
 
 class SceneRequest(BaseModel):
     source_id: str = Field(min_length=1, max_length=100)
@@ -63,7 +68,7 @@ def understand_scene(request: SceneRequest) -> dict:
         x, y = _center(item.bbox)
         stable_key = item.track_id or f"object-{index}-{item.label}"
         entity = WorldEntity(
-            id=f"vision:{_safe_id(request.source_id)}:{_safe_id(stable_key)}",
+            id=f"vision:{_safe_id(request.source_id)}:{_safe_id(stable_key)}"[:100],
             label=item.label,
             kind="object",
             x=x,
@@ -84,7 +89,7 @@ def understand_scene(request: SceneRequest) -> dict:
     for index, person in enumerate(request.people):
         x, y = _center(person.bbox)
         entity = WorldEntity(
-            id=f"vision:{_safe_id(request.source_id)}:person-{index}",
+            id=f"vision:{_safe_id(request.source_id)}:person-{index}"[:100],
             label="Person",
             kind="person",
             x=x,
