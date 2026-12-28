@@ -69,3 +69,33 @@ def test_scene_rejects_invalid_normalized_bbox():
         SceneRequest(source_id="camera-1", objects=[
             {"label": "car", "bbox": {"x1": -0.1, "y1": 0, "x2": 0.5, "y2": 0.5}}
         ])
+
+
+
+def test_scene_person_bbox_is_validated():
+    with pytest.raises(ValueError):
+        SceneRequest(source_id="camera-1", people=[
+            {"bbox": {"x1": 0.8, "y1": 0.1, "x2": 0.2, "y2": 0.9}}
+        ])
+
+
+def test_scene_understanding_api_updates_world_entities():
+    from fastapi.testclient import TestClient
+    from backend.app.db.database import initialize_database
+    from backend.app.db.migrations import initialize_platform_tables
+    from backend.app.main import app
+
+    initialize_database()
+    initialize_platform_tables()
+    response = TestClient(app).post("/api/vision/scene/understand", json={
+        "source_id": "scene-api-test",
+        "objects": [{
+            "label": "chair", "confidence": 0.93,
+            "bbox": {"x1": 0.1, "y1": 0.2, "x2": 0.5, "y2": 0.8}
+        }]
+    })
+    assert response.status_code == 200
+    result = response.json()
+    assert result["counts"]["objects"] == 1
+    assert result["counts"]["world_entities_upserted"] == 1
+    assert result["entities"][0]["kind"] == "object"
