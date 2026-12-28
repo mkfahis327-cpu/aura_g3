@@ -117,3 +117,8 @@ Read [docs/SECURITY.md](docs/SECURITY.md). Never commit real API keys. The agent
 ### Phase 3 – Step 14: Scene Understanding and World Entity Integration
 
 AURA can compose object, anonymous face-location and body-pose observations into a structured scene summary. Object and pose observations update the shared world-entity store using normalized image-plane coordinates. Face boxes and raw frames are not persisted, and identity recognition remains unimplemented. See `docs/PHASE_3_STEP_14_SCENE_UNDERSTANDING.md`.
+
+
+### Phase 3 – Step 15: Vision Performance, Privacy and End-to-End Verification
+
+The bounded real-time inference worker now reports successful/failed/dropped frame counts and inference latency telemetry, while keeping a fixed-size queue and continuing after an individual detector failure. CPU-first tuning, privacy boundaries and the manual USB/IP camera end-to-end checklist are documented in `docs/PHASE_3_STEP_15_VISION_HARDENING.md`.
