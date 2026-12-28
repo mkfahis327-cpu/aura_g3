@@ -1,7 +1,8 @@
 """OpenCV DNN human pose estimation and rule-based body gesture recognition.
 
 The detector consumes a YOLOv8-pose ONNX export and returns normalized COCO-17
-keypoints. It never stores frames or attempts to identify a person.
+keypoints. Posture labels are derived from visible landmarks; this module does
+not claim to recognize motion-based gestures or identify people.
 """
 from __future__ import annotations
 
@@ -23,36 +24,111 @@ POSE_SKELETON = (
     (12, 14), (14, 16), (0, 1), (0, 2), (1, 3), (2, 4),
 )
 
+GESTURE_CLASSES = [
+    "arms_raised", "left_arm_raised", "right_arm_raised",
+    "t_pose", "left_arm_extended", "right_arm_extended",
+    "hands_on_hips", "hands_on_head", "arms_crossed",
+    "hands_clasped", "leaning_left", "leaning_right",
+    "standing", "sitting", "squat", "unknown",
+]
+
+
 def classify_body_gestures(keypoints: list[dict], visibility_threshold: float = 0.35) -> list[str]:
-    """Classify conservative two-arm postures from COCO-17 normalized points."""
+    """Classify visible static body postures from normalized COCO-17 landmarks.
+
+    Coordinates are normalized to [0, 1], with y increasing downwards. Labels
+    are deliberately conservative and mutually exclusive to avoid stacking
+    contradictory postures. Dynamic actions such as waving need temporal data.
+    """
     points = {item.get("name"): item for item in keypoints}
-    required = ("left_shoulder", "right_shoulder", "left_wrist", "right_wrist")
-    if any(name not in points or float(points[name].get("visibility", 0)) < visibility_threshold for name in required):
+
+    def point(name: str):
+        item = points.get(name)
+        if not item:
+            return None
+        try:
+            x, y = float(item["x"]), float(item["y"])
+            visibility = float(item.get("visibility", 0))
+        except (KeyError, TypeError, ValueError):
+            return None
+        if visibility < visibility_threshold or not (0 <= x <= 1 and 0 <= y <= 1):
+            return None
+        return (x, y)
+
+    names = (
+        "left_shoulder", "right_shoulder", "left_wrist", "right_wrist",
+    )
+    required = [point(name) for name in names]
+    if any(value is None for value in required):
         return ["unknown"]
 
-    ls, rs = points["left_shoulder"], points["right_shoulder"]
-    lw, rw = points["left_wrist"], points["right_wrist"]
-    shoulder_y = (float(ls["y"]) + float(rs["y"])) / 2
-    wrist_y = (float(lw["y"]) + float(rw["y"])) / 2
-    shoulder_span = max(abs(float(ls["x"]) - float(rs["x"])), 0.04)
+    ls, rs, lw, rw = required
+    shoulder_y = (ls[1] + rs[1]) / 2
+    shoulder_x = (ls[0] + rs[0]) / 2
+    shoulder_span = max(abs(ls[0] - rs[0]), 0.04)
+    wrist_y = (lw[1] + rw[1]) / 2
 
-    if float(lw["y"]) < float(ls["y"]) - 0.08 and float(rw["y"]) < float(rs["y"]) - 0.08:
+    left_up = lw[1] < ls[1] - 0.08
+    right_up = rw[1] < rs[1] - 0.08
+    if left_up and right_up:
         return ["arms_raised"]
+    if left_up:
+        return ["left_arm_raised"]
+    if right_up:
+        return ["right_arm_raised"]
 
-    level = abs(float(lw["y"]) - float(rw["y"])) <= 0.12
-    extended = (
-        float(lw["x"]) < float(ls["x"]) - shoulder_span * 0.45
-        and float(rw["x"]) > float(rs["x"]) + shoulder_span * 0.45
-    )
-    if level and extended and abs(wrist_y - shoulder_y) <= 0.16:
+    level = abs(lw[1] - rw[1]) <= 0.12
+    left_extended = lw[0] < ls[0] - shoulder_span * 0.45 and abs(lw[1] - ls[1]) <= 0.16
+    right_extended = rw[0] > rs[0] + shoulder_span * 0.45 and abs(rw[1] - rs[1]) <= 0.16
+    if level and left_extended and right_extended and abs(wrist_y - shoulder_y) <= 0.16:
         return ["t_pose"]
 
-    hips = (points.get("left_hip"), points.get("right_hip"))
-    if all(hip and float(hip.get("visibility", 0)) >= visibility_threshold for hip in hips):
-        near_left = abs(float(lw["x"]) - float(hips[0]["x"])) < shoulder_span * 0.9 and abs(float(lw["y"]) - float(hips[0]["y"])) < 0.22
-        near_right = abs(float(rw["x"]) - float(hips[1]["x"])) < shoulder_span * 0.9 and abs(float(rw["y"]) - float(hips[1]["y"])) < 0.22
-        if near_left and near_right:
+    left_hip, right_hip = point("left_hip"), point("right_hip")
+    if left_hip and right_hip:
+        near_left_hip = abs(lw[0] - left_hip[0]) < shoulder_span * 0.9 and abs(lw[1] - left_hip[1]) < 0.22
+        near_right_hip = abs(rw[0] - right_hip[0]) < shoulder_span * 0.9 and abs(rw[1] - right_hip[1]) < 0.22
+        if near_left_hip and near_right_hip:
             return ["hands_on_hips"]
+
+        nose = point("nose")
+        if nose and lw[1] < shoulder_y and rw[1] < shoulder_y:
+            if abs(lw[0] - nose[0]) < shoulder_span * 1.1 and abs(rw[0] - nose[0]) < shoulder_span * 1.1:
+                return ["hands_on_head"]
+
+        # Crossed arms: each wrist is near the opposite side of the chest.
+        chest_y = (shoulder_y + (left_hip[1] + right_hip[1]) / 2) / 2
+        chest_band = abs(lw[1] - chest_y) < 0.18 and abs(rw[1] - chest_y) < 0.18
+        crossed = lw[0] > shoulder_x and rw[0] < shoulder_x
+        if chest_band and crossed:
+            return ["arms_crossed"]
+
+        if abs(lw[0] - rw[0]) < shoulder_span * 0.55 and abs(lw[1] - rw[1]) < 0.12:
+            return ["hands_clasped"]
+
+        hip_mid_x = (left_hip[0] + right_hip[0]) / 2
+        shift = shoulder_x - hip_mid_x
+        if shift > shoulder_span * 0.55:
+            return ["leaning_right"]
+        if shift < -shoulder_span * 0.55:
+            return ["leaning_left"]
+
+    if left_extended:
+        return ["left_arm_extended"]
+    if right_extended:
+        return ["right_arm_extended"]
+
+    left_knee, right_knee = point("left_knee"), point("right_knee")
+    left_ankle, right_ankle = point("left_ankle"), point("right_ankle")
+    if left_hip and right_hip and left_knee and right_knee:
+        hip_y = (left_hip[1] + right_hip[1]) / 2
+        knee_y = (left_knee[1] + right_knee[1]) / 2
+        ankles_visible = left_ankle is not None and right_ankle is not None
+        if ankles_visible and hip_y > knee_y + 0.06:
+            return ["squat"]
+        if not ankles_visible and hip_y > knee_y - 0.04:
+            return ["sitting"]
+        if ankles_visible and hip_y < knee_y - 0.08:
+            return ["standing"]
 
     return ["unknown"]
 
@@ -86,7 +162,7 @@ class OpenCVPoseGestureDetector:
                 "runtime": "opencv_dnn",
                 "execution_provider": "CPU",
                 "keypoints": len(POSE_KEYPOINTS),
-                "gesture_classes": ["arms_raised", "t_pose", "hands_on_hips", "unknown"],
+                "gesture_classes": GESTURE_CLASSES,
                 "frame_persisted": False,
                 "identity_recognition": "not_implemented",
                 "last_error": self._last_error,
