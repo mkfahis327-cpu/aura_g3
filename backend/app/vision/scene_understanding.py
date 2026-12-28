@@ -55,6 +55,10 @@ def _safe_id(value: str) -> str:
     return cleaned[:90] or "item"
 
 
+def _world_id(source_id: str, key: str) -> str:
+    return f"vision:{_safe_id(source_id)[:45]}:{_safe_id(key)[:45]}"
+
+
 def _center(bbox: dict[str, float]) -> tuple[float, float]:
     return ((bbox["x1"] + bbox["x2"]) / 2, (bbox["y1"] + bbox["y2"]) / 2)
 
@@ -68,7 +72,7 @@ def understand_scene(request: SceneRequest) -> dict:
         x, y = _center(item.bbox)
         stable_key = item.track_id or f"object-{index}-{item.label}"
         entity = WorldEntity(
-            id=f"vision:{_safe_id(request.source_id)}:{_safe_id(stable_key)}"[:100],
+            id=_world_id(request.source_id, stable_key),
             label=item.label,
             kind="object",
             x=x,
@@ -89,7 +93,7 @@ def understand_scene(request: SceneRequest) -> dict:
     for index, person in enumerate(request.people):
         x, y = _center(person.bbox)
         entity = WorldEntity(
-            id=f"vision:{_safe_id(request.source_id)}:person-{index}"[:100],
+            id=_world_id(request.source_id, f"person-{index}"),
             label="Person",
             kind="person",
             x=x,
