@@ -85,8 +85,31 @@ def classify_body_gestures(keypoints: list[dict], visibility_threshold: float = 
 
     left_hip, right_hip = point("left_hip"), point("right_hip")
     if left_hip and right_hip:
-        near_left_hip = abs(lw[0] - left_hip[0]) < shoulder_span * 0.9 and abs(lw[1] - left_hip[1]) < 0.22
-        near_right_hip = abs(rw[0] - right_hip[0]) < shoulder_span * 0.9 and abs(rw[1] - right_hip[1]) < 0.22
+        hip_mid_y = (left_hip[1] + right_hip[1]) / 2
+        chest_y = (shoulder_y + hip_mid_y) / 2
+
+        # Check chest-level hand configurations before the broader hip rule.
+        chest_band = abs(lw[1] - chest_y) < 0.18 and abs(rw[1] - chest_y) < 0.18
+        crossed = lw[0] > shoulder_x + 0.015 and rw[0] < shoulder_x - 0.015
+        if chest_band and crossed:
+            return ["arms_crossed"]
+
+        clasped = (
+            abs(lw[0] - rw[0]) < shoulder_span * 0.55
+            and abs(lw[1] - rw[1]) < 0.12
+            and chest_band
+        )
+        if clasped:
+            return ["hands_clasped"]
+
+        near_left_hip = (
+            abs(lw[0] - left_hip[0]) < shoulder_span * 0.55
+            and abs(lw[1] - left_hip[1]) < 0.14
+        )
+        near_right_hip = (
+            abs(rw[0] - right_hip[0]) < shoulder_span * 0.55
+            and abs(rw[1] - right_hip[1]) < 0.14
+        )
         if near_left_hip and near_right_hip:
             return ["hands_on_hips"]
 
@@ -94,16 +117,6 @@ def classify_body_gestures(keypoints: list[dict], visibility_threshold: float = 
         if nose and lw[1] < shoulder_y and rw[1] < shoulder_y:
             if abs(lw[0] - nose[0]) < shoulder_span * 1.1 and abs(rw[0] - nose[0]) < shoulder_span * 1.1:
                 return ["hands_on_head"]
-
-        # Crossed arms: each wrist is near the opposite side of the chest.
-        chest_y = (shoulder_y + (left_hip[1] + right_hip[1]) / 2) / 2
-        chest_band = abs(lw[1] - chest_y) < 0.18 and abs(rw[1] - chest_y) < 0.18
-        crossed = lw[0] > shoulder_x and rw[0] < shoulder_x
-        if chest_band and crossed:
-            return ["arms_crossed"]
-
-        if abs(lw[0] - rw[0]) < shoulder_span * 0.55 and abs(lw[1] - rw[1]) < 0.12:
-            return ["hands_clasped"]
 
         hip_mid_x = (left_hip[0] + right_hip[0]) / 2
         shift = shoulder_x - hip_mid_x
