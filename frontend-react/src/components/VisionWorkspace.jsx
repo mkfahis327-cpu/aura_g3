@@ -360,7 +360,7 @@ function VisionWorkspace({ backendOnline }) {
                 <div><strong>17</strong><span>Keypoints</span></div>
               </div>
               <small className="aura-vision-model">OpenCV DNN · CPU · YOLOv8n-pose ONNX</small>
-              <small className="aura-vision-model">Body postures: arms raised, T-pose, hands on hips</small>
+              <small className="aura-vision-model">16 posture classes · arm positions, crossed/clasped hands, balance and lower-body poses</small>
             </div>
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
