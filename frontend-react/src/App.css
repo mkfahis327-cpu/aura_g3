@@ -1600,3 +1600,38 @@ input[type="range"]::-webkit-slider-thumb {
   pointer-events: none;
   z-index: 3;
 }
+
+
+/* Structured scene summary in the Vision Workspace. */
+.aura-vision-scene-result {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid #3f3f46;
+  border-radius: 10px;
+  background: #111114;
+}
+.aura-vision-scene-result > strong {
+  color: #f4f4f5;
+  font-size: 11px;
+}
+.aura-vision-scene-result > p {
+  margin: 0;
+  color: #d4d4d8;
+  font-size: 11px;
+  line-height: 1.55;
+}
+.aura-vision-scene-result .aura-vision-metrics {
+  margin-top: 2px;
+}
+.aura-vision-scene-result .aura-vision-model {
+  white-space: normal;
+  line-height: 1.5;
+}
+:root[data-theme="light"] .aura-vision-scene-result {
+  background: #f8fafc;
+  border-color: var(--aura-border);
+}
+:root[data-theme="light"] .aura-vision-scene-result > strong { color: var(--aura-text); }
+:root[data-theme="light"] .aura-vision-scene-result > p { color: var(--aura-text-muted); }
