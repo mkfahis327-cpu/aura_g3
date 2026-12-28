@@ -16,6 +16,7 @@ from backend.app.world.models import WorldEntity
 from backend.app.world.store import upsert_entity, list_entities
 from backend.app.observability.audit import record_event, recent_events
 from backend.app.integrations.android import record_device_event
+from backend.app.vision.scene_understanding import SceneRequest, understand_scene
 
 router=APIRouter(prefix="/api")
 class AgentRun(BaseModel):
@@ -210,14 +211,12 @@ async def vision_faces_detect(
 
 
 @router.post("/vision/scene/understand")
-def vision_scene_understand(body: dict):
+def vision_scene_understand(body: SceneRequest):
     """Compose detector observations into a privacy-conscious scene and world entities."""
-    from backend.app.vision.scene_understanding import SceneRequest, understand_scene
     try:
-        request = SceneRequest.model_validate(body)
-        result = understand_scene(request)
+        result = understand_scene(body)
         record_event("vision.scene.understand", {
-            "source_id": request.source_id,
+            "source_id": body.source_id,
             "object_count": result["counts"]["objects"],
             "person_count": result["counts"]["people"],
             "face_location_count": result["counts"]["face_locations"],
