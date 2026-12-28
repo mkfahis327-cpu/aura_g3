@@ -24,8 +24,8 @@ The model is not committed to Git. This ONNX export is distributed under AGPL-3.
 - OpenCV DNN reads the ONNX model and uses the OpenCV CPU backend.
 - Frames are decoded and normalized in memory; no raw frames or pose crops are saved.
 - Each detected person returns a normalized bounding box and 17 normalized COCO keypoints with model visibility scores.
-- Gesture labels are rule-based: `arms_raised`, `t_pose`, `hands_on_hips`, or `unknown`.
-- These are body postures, not fine-grained finger/hand gestures.
+- Gesture labels are derived from visible body landmarks and include: `arms_raised`, `left_arm_raised`, `right_arm_raised`, `t_pose`, `left_arm_extended`, `right_arm_extended`, `hands_on_hips`, `hands_on_head`, `arms_crossed`, `hands_clasped`, `leaning_left`, `leaning_right`, `standing`, `sitting`, `squat`, and `unknown`.
+- These are static body postures. Motion gestures such as waving, clapping, walking, or jumping require temporal tracking across multiple frames and are not claimed by this classifier. Fine-grained finger signs require a hand-landmark model.
 - Identity recognition and person re-identification are not implemented.
 
 ## API
