@@ -79,3 +79,35 @@ def test_pose_detection_api_requires_explicit_consent():
     with pytest.raises(HTTPException) as exc:
         asyncio.run(vision_pose_detect(file=None, consent=False))
     assert exc.value.status_code == 403
+
+def test_classifies_left_arm_raised():
+    points = _points(left_wrist=(0.34, 0.12))
+    assert classify_body_gestures(points) == ["left_arm_raised"]
+
+
+def test_classifies_right_arm_raised():
+    points = _points(right_wrist=(0.66, 0.12))
+    assert classify_body_gestures(points) == ["right_arm_raised"]
+
+
+def test_classifies_single_left_arm_extended():
+    points = _points(left_wrist=(0.20, 0.35), right_wrist=(0.58, 0.35))
+    assert classify_body_gestures(points) == ["left_arm_extended"]
+
+
+def test_classifies_arms_crossed():
+    points = _points(left_wrist=(0.55, 0.47), right_wrist=(0.45, 0.47))
+    assert classify_body_gestures(points) == ["arms_crossed"]
+
+
+def test_classifies_hands_clasped():
+    points = _points(left_wrist=(0.49, 0.50), right_wrist=(0.51, 0.50))
+    assert classify_body_gestures(points) == ["hands_clasped"]
+
+
+def test_status_exposes_expanded_gesture_catalog(tmp_path):
+    detector = OpenCVPoseGestureDetector(model_path=tmp_path / "pose.onnx")
+    classes = detector.status()["gesture_classes"]
+    assert {"arms_raised", "left_arm_raised", "right_arm_raised", "t_pose",
+            "hands_on_hips", "hands_on_head", "arms_crossed", "hands_clasped",
+            "standing", "sitting", "squat", "unknown"} <= set(classes)
