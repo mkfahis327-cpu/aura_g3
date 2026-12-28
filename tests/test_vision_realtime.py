@@ -65,3 +65,41 @@ def test_realtime_stop_is_safe_before_start():
     manager = RealtimeDetectionManager(max_queue_size=2, detector=BlockingDetector())
     result = manager.stop()
     assert result["running"] is False
+
+
+class FailingDetector:
+    def detect_frame(self, frame):
+        raise RuntimeError("synthetic inference failure")
+
+
+def test_realtime_reports_latency_and_failed_frames():
+    manager = RealtimeDetectionManager(max_queue_size=1, detector=BlockingDetector())
+    manager._detector.release.set()
+    manager.start()
+    manager.submit("frame")
+    deadline = time.time() + 2
+    while manager.status()["processed_frames"] < 1 and time.time() < deadline:
+        time.sleep(0.01)
+    status = manager.status()
+    latest = manager.latest()
+    manager.stop()
+
+    assert status["failed_frames"] == 0
+    assert status["last_inference_ms"] is not None
+    assert status["average_inference_ms"] is not None
+    assert latest["inference_ms"] >= 0
+
+
+def test_realtime_counts_detector_failures_without_killing_worker():
+    manager = RealtimeDetectionManager(max_queue_size=1, detector=FailingDetector())
+    manager.start()
+    manager.submit("bad-frame")
+    deadline = time.time() + 2
+    while manager.status()["failed_frames"] < 1 and time.time() < deadline:
+        time.sleep(0.01)
+    status = manager.status()
+    manager.stop()
+
+    assert status["failed_frames"] == 1
+    assert "synthetic inference failure" in status["last_error"]
+    assert status["running"] is False
