@@ -134,7 +134,6 @@ function VisionWorkspace({ backendOnline }) {
       lastSequenceRef.current = null;
       lastDetectionAtRef.current = 0;
       setDetectionFps(0);
-      setDetection(null);
       setDetectionRunning(true);
     } catch (err) {
       setError(err.message || "Object detection could not be started.");
@@ -148,7 +147,6 @@ function VisionWorkspace({ backendOnline }) {
     try {
       await stopVisionDetection();
       setDetectionRunning(false);
-      setDetection(null);
       setDetectionFps(0);
     } catch (err) {
       setError(err.message || "Object detection could not be stopped.");
@@ -160,7 +158,6 @@ function VisionWorkspace({ backendOnline }) {
   async function handleStartFaceDetection() {
     setFaceDetectionBusy(true);
     setError("");
-    setFaceDetection(null);
     try {
       // Clicking this control is the explicit, session-scoped consent action.
       setFaceDetectionRunning(true);
@@ -171,13 +168,11 @@ function VisionWorkspace({ backendOnline }) {
 
   function handleStopFaceDetection() {
     setFaceDetectionRunning(false);
-    setFaceDetection(null);
   }
 
   async function handleStartPoseDetection() {
     setPoseDetectionBusy(true);
     setError("");
-    setPoseDetection(null);
     try {
       // Clicking this control is the explicit, session-scoped consent action.
       setPoseDetectionRunning(true);
@@ -188,7 +183,6 @@ function VisionWorkspace({ backendOnline }) {
 
   function handleStopPoseDetection() {
     setPoseDetectionRunning(false);
-    setPoseDetection(null);
   }
 
   async function handleStop() {
@@ -211,6 +205,10 @@ function VisionWorkspace({ backendOnline }) {
       setRunning(false);
       setFrameUrl("");
       setFrameInfo(null);
+      setDetection(null);
+      setFaceDetection(null);
+      setPoseDetection(null);
+      setScene(null);
       setDetectionFps(0);
       setError("");
     } catch (err) {
