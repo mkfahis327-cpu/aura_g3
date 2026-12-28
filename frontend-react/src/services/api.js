@@ -186,3 +186,13 @@ export async function detectPose(jpegBase64, consent = false) {
 export async function getPoseDetectionStatus() {
   return (await request("/api/vision/pose/status")).json();
 }
+
+
+// Compose current vision observations into a scene summary and world entities.
+export async function understandVisionScene(scene) {
+  return (await request("/api/vision/scene/understand", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify(scene),
+  })).json();
+}
