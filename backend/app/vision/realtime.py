@@ -1,4 +1,4 @@
-"""Bounded asynchronous inference queue for real-time vision frames."""
+"""Bounded asynchronous inference queue with latency and failure telemetry."""
 from __future__ import annotations
 
 import queue
@@ -23,10 +23,13 @@ class RealtimeDetectionManager:
         self._running = False
         self._submitted = 0
         self._processed = 0
+        self._failed = 0
         self._dropped = 0
         self._last_error: str | None = None
         self._latest: dict | None = None
         self._results: deque[dict] = deque(maxlen=20)
+        self._latencies_ms: deque[float] = deque(maxlen=100)
+        self._last_inference_ms: float | None = None
         from backend.app.vision.tracking import ObjectTracker
         self._tracker = ObjectTracker()
 
@@ -78,14 +81,19 @@ class RealtimeDetectionManager:
                 tracked_detections = self._tracker.update(observation.detections)
                 observation = observation.model_copy(update={"detections": tracked_detections})
                 payload = observation.model_dump(mode="json")
+                elapsed_ms = round((time.perf_counter() - started) * 1000, 2)
                 payload["sequence"] = sequence
+                payload["inference_ms"] = elapsed_ms
                 with self._lock:
                     self._latest = payload
                     self._results.append(payload)
                     self._processed += 1
+                    self._last_inference_ms = elapsed_ms
+                    self._latencies_ms.append(elapsed_ms)
                     self._last_error = None
             except Exception as exc:
                 with self._lock:
+                    self._failed += 1
                     self._last_error = f"{type(exc).__name__}: {exc}"
             finally:
                 self._queue.task_done()
@@ -99,13 +107,18 @@ class RealtimeDetectionManager:
 
     def status(self) -> dict:
         with self._lock:
+            average = sum(self._latencies_ms) / len(self._latencies_ms) if self._latencies_ms else None
             return {
                 "running": self._running,
                 "queue_size": self._queue.qsize(),
                 "max_queue_size": self.max_queue_size,
                 "submitted_frames": self._submitted,
                 "processed_frames": self._processed,
+                "failed_frames": self._failed,
                 "dropped_frames": self._dropped,
+                "last_inference_ms": self._last_inference_ms,
+                "average_inference_ms": round(average, 2) if average is not None else None,
+                "latency_sample_count": len(self._latencies_ms),
                 "last_error": self._last_error,
                 "tracking": self._tracker.status(),
             }
