@@ -51,3 +51,31 @@ def test_vision_upload_uses_configured_size_limit(monkeypatch):
     )
     assert response.status_code == 413
     assert "configured 5 byte limit" in response.json()["detail"]
+
+
+def test_hand_detection_requires_explicit_consent():
+    response = TestClient(app).post(
+        "/api/vision/hands/detect",
+        files={"file": ("frame.jpg", b"not-an-image", "image/jpeg")},
+        data={"consent": "false"},
+    )
+    assert response.status_code == 403
+    assert "consent" in response.json()["detail"].lower()
+
+
+def test_hand_detection_rejects_unsupported_media_type():
+    response = TestClient(app).post(
+        "/api/vision/hands/detect",
+        files={"file": ("frame.txt", b"not-an-image", "text/plain")},
+        data={"consent": "true"},
+    )
+    assert response.status_code == 415
+
+
+def test_hand_detection_status_reports_model_path():
+    response = TestClient(app).get("/api/vision/hands/status")
+    assert response.status_code == 200
+    body = response.json()
+    assert body["runtime"] == "mediapipe_tasks"
+    assert body["landmarks_per_hand"] == 21
+    assert body["identity_recognition"] == "not_implemented"
