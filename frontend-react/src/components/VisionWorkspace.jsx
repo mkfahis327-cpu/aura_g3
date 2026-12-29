@@ -439,7 +439,7 @@ function VisionWorkspace({ backendOnline }) {
             <div className="aura-vision-face-controls aura-vision-scene-controls">
               <div className="aura-vision-section-title">SCENE UNDERSTANDING / WORLD ENTITIES</div>
               <p>Combine the latest object, face-location and pose observations into a structured scene summary.</p>
-              <button className="bw-primary-btn" type="button" onClick={handleUnderstandScene} disabled={!backendOnline || sceneBusy || (!detection && !faceDetection && !poseDetection && !handDetection)}>
+              <button className="bw-primary-btn" type="button" onClick={handleUnderstandScene} disabled={!backendOnline || sceneBusy || (!detection && !faceDetection && !poseDetection)}>
                 <Activity size={15} /> {sceneBusy ? "Understanding scene…" : "Understand current scene"}
               </button>
               {scene && (
