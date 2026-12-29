@@ -155,7 +155,7 @@ class MediaPipeHandGestureDetector:
                 "model": self.MODEL_NAME,
                 "model_file": self.model_path.name,
                 "model_path": str(self.model_path),
-                "runtime": "mediapipe_tasks_gesture_recognizer",
+                "runtime": "mediapipe_tasks",
                 "execution_provider": "CPU",
                 "max_hands": self.max_hands,
                 "landmarks_per_hand": 21,
@@ -251,7 +251,7 @@ class MediaPipeHandGestureDetector:
             return {
                 "status": "completed",
                 "model": self.MODEL_NAME,
-                "runtime": "mediapipe_tasks_gesture_recognizer",
+                "runtime": "mediapipe_tasks",
                 "execution_provider": "CPU",
                 "width": width,
                 "height": height,
