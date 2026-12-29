@@ -266,6 +266,46 @@ async def vision_pose_detect(
         raise HTTPException(422, str(exc))
 
 
+@router.get("/vision/hands/status")
+def vision_hands_status():
+    from backend.app.vision.hand_gesture import hand_gesture_detector
+    return hand_gesture_detector.status()
+
+
+@router.post("/vision/hands/detect")
+async def vision_hands_detect(
+    file: UploadFile = File(...),
+    consent: bool = Form(False),
+):
+    # Hand-landmark processing is explicitly opted-in for every frame.
+    if not consent:
+        raise HTTPException(403, "Explicit hand-detection consent is required for this frame.")
+    if file.content_type not in {"image/jpeg", "image/png", "image/webp"}:
+        raise HTTPException(415, "Upload a JPEG, PNG or WebP camera frame.")
+    settings = get_settings()
+    data = await file.read(settings.vision_max_upload_bytes + 1)
+    if not data:
+        raise HTTPException(400, "The camera frame is empty.")
+    if len(data) > settings.vision_max_upload_bytes:
+        raise HTTPException(413, f"Frame exceeds the configured {settings.vision_max_upload_bytes} byte limit.")
+    try:
+        from backend.app.vision.service import normalize_image
+        from backend.app.vision.hand_gesture import hand_gesture_detector
+        frame_result = normalize_image(data, source_id="camera-session")
+        result = hand_gesture_detector.detect_frame(frame_result["frame"])
+        record_event("vision.hands.detect", {
+            "hand_count": result["hand_count"],
+            "source_id": result["source_id"],
+            "frame_persisted": False,
+        })
+        return result
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc))
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
+
+
 @router.post("/vision/realtime/start")
 def vision_realtime_start():
     from backend.app.vision.realtime import realtime_detection_manager
