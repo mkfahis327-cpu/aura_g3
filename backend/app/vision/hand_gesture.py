@@ -36,7 +36,6 @@ def classify_hand_landmarks(points: list[dict], handedness: str = "Right", world
     wrist = p[0]
     finger_tips = (4, 8, 12, 16, 20)
     finger_pips = (3, 6, 10, 14, 18)
-    finger_mcps = (2, 5, 9, 13, 17)
 
     # Non-thumb fingers extend when their tip is farther from the wrist than
     # their PIP joint, with a small scale-relative margin.
