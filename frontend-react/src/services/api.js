@@ -188,6 +188,21 @@ export async function getPoseDetectionStatus() {
 }
 
 
+// Hand landmarks require explicit per-frame consent; images are processed in memory.
+export async function detectHands(jpegBase64, consent = false) {
+  const binary = atob(jpegBase64);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) bytes[index] = binary.charCodeAt(index);
+  const form = new FormData();
+  form.append("file", new Blob([bytes], {type:"image/jpeg"}), "camera-frame.jpg");
+  form.append("consent", consent ? "true" : "false");
+  return (await request("/api/vision/hands/detect", {method:"POST", body:form})).json();
+}
+export async function getHandDetectionStatus() {
+  return (await request("/api/vision/hands/status")).json();
+}
+
+
 // Compose current vision observations into a scene summary and world entities.
 export async function understandVisionScene(scene) {
   return (await request("/api/vision/scene/understand", {
