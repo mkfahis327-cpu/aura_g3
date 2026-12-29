@@ -3,7 +3,7 @@ import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square,
 import {
   getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource,
   startVisionDetection, submitVisionDetectionFrame, getLatestVisionDetection,
-  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose, detectHands, understandVisionScene,
+  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose, detectHands, getHandDetectionStatus, understandVisionScene,
 } from "../services/api";
 
 function VisionWorkspace({ backendOnline }) {
@@ -196,8 +196,18 @@ function VisionWorkspace({ backendOnline }) {
   async function handleStartHandDetection() {
     setHandDetectionBusy(true);
     setError("");
-    try { setHandDetectionRunning(true); }
-    finally { setHandDetectionBusy(false); }
+    try {
+      const status = await getHandDetectionStatus();
+      if (!status.available) {
+        throw new Error("MediaPipe hand model is missing. Follow docs/PHASE_3_STEP_13_HAND_GESTURES.md to download it.");
+      }
+      setHandDetection(null);
+      setHandDetectionRunning(true);
+    } catch (err) {
+      setError(err.message || "Hand gesture detection could not be enabled.");
+    } finally {
+      setHandDetectionBusy(false);
+    }
   }
 
   function handleStopHandDetection() { setHandDetectionRunning(false); }
