@@ -3,7 +3,7 @@ import { Camera, CameraOff, Download, RefreshCw, Wifi, WifiOff, ScanEye, Square,
 import {
   getVisionFrame, getVisionSourceStatus, startVisionSource, stopVisionSource,
   startVisionDetection, submitVisionDetectionFrame, getLatestVisionDetection,
-  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose, understandVisionScene,
+  getVisionDetectionStatus, stopVisionDetection, detectFaces, detectPose, detectHands, understandVisionScene,
 } from "../services/api";
 
 function VisionWorkspace({ backendOnline }) {
@@ -20,6 +20,9 @@ function VisionWorkspace({ backendOnline }) {
   const [poseDetectionRunning, setPoseDetectionRunning] = useState(false);
   const [poseDetection, setPoseDetection] = useState(null);
   const [poseDetectionBusy, setPoseDetectionBusy] = useState(false);
+  const [handDetectionRunning, setHandDetectionRunning] = useState(false);
+  const [handDetection, setHandDetection] = useState(null);
+  const [handDetectionBusy, setHandDetectionBusy] = useState(false);
   const [frameUrl, setFrameUrl] = useState("");
   const [frameInfo, setFrameInfo] = useState(null);
   const [detection, setDetection] = useState(null);
@@ -34,12 +37,14 @@ function VisionWorkspace({ backendOnline }) {
   const detectionActiveRef = useRef(false);
   const faceDetectionActiveRef = useRef(false);
   const poseDetectionActiveRef = useRef(false);
+  const handDetectionActiveRef = useRef(false);
   const lastSequenceRef = useRef(null);
   const lastDetectionAtRef = useRef(0);
   sourceRef.current = source;
   detectionActiveRef.current = detectionRunning;
   faceDetectionActiveRef.current = faceDetectionRunning;
   poseDetectionActiveRef.current = poseDetectionRunning;
+  handDetectionActiveRef.current = handDetectionRunning;
 
   const refreshFrame = useCallback(async () => {
     if (pollRef.current) return;
@@ -57,6 +62,9 @@ function VisionWorkspace({ backendOnline }) {
         } else if (poseDetectionActiveRef.current) {
           const poseResult = await detectPose(result.jpeg_base64, true);
           setPoseDetection(poseResult);
+        } else if (handDetectionActiveRef.current) {
+          const handResult = await detectHands(result.jpeg_base64, true);
+          setHandDetection(handResult);
         } else if (detectionActiveRef.current) {
           await submitVisionDetectionFrame(result.jpeg_base64);
           // Inference is asynchronous; poll briefly for the result of this frame.
@@ -94,7 +102,7 @@ function VisionWorkspace({ backendOnline }) {
     const tick = async () => {
       if (cancelled) return;
       await refreshFrame();
-      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : poseDetectionActiveRef.current ? 350 : faceDetectionActiveRef.current ? 500 : 250);
+      if (!cancelled) timerRef.current = window.setTimeout(tick, detectionActiveRef.current ? 120 : poseDetectionActiveRef.current ? 350 : handDetectionActiveRef.current ? 250 : faceDetectionActiveRef.current ? 500 : 250);
     };
     tick();
     return () => {
@@ -185,6 +193,15 @@ function VisionWorkspace({ backendOnline }) {
     setPoseDetectionRunning(false);
   }
 
+  async function handleStartHandDetection() {
+    setHandDetectionBusy(true);
+    setError("");
+    try { setHandDetectionRunning(true); }
+    finally { setHandDetectionBusy(false); }
+  }
+
+  function handleStopHandDetection() { setHandDetectionRunning(false); }
+
   async function handleStop() {
     setConnecting(true);
     try {
@@ -201,6 +218,10 @@ function VisionWorkspace({ backendOnline }) {
         setPoseDetectionRunning(false);
         setPoseDetection(null);
       }
+      if (handDetectionRunning) {
+        setHandDetectionRunning(false);
+        setHandDetection(null);
+      }
       await stopVisionSource(source);
       setRunning(false);
       setFrameUrl("");
@@ -208,6 +229,7 @@ function VisionWorkspace({ backendOnline }) {
       setDetection(null);
       setFaceDetection(null);
       setPoseDetection(null);
+      setHandDetection(null);
       setScene(null);
       setDetectionFps(0);
       setError("");
@@ -337,7 +359,7 @@ function VisionWorkspace({ backendOnline }) {
               <div className="aura-vision-section-title">OBJECT DETECTION</div>
               <p>Run local YOLOv8n inference on frames from the active camera.</p>
               {!detectionRunning ? (
-                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || faceDetectionRunning || poseDetectionRunning || connecting}>
+                <button className="bw-primary-btn" type="button" onClick={handleStartDetection} disabled={!running || !backendOnline || detectionBusy || faceDetectionRunning || poseDetectionRunning || handDetectionRunning || connecting}>
                   <ScanEye size={15} /> {detectionBusy ? "Starting…" : "Start detection"}
                 </button>
               ) : (
@@ -358,7 +380,7 @@ function VisionWorkspace({ backendOnline }) {
               <div className="aura-vision-section-title">FACE DETECTION / PRIVACY MODE</div>
               <p>Detect face locations locally. This does not identify people or estimate identity.</p>
               {!faceDetectionRunning ? (
-                <button className="bw-primary-btn" type="button" onClick={handleStartFaceDetection} disabled={!running || !backendOnline || detectionRunning || poseDetectionRunning || faceDetectionBusy || connecting}>
+                <button className="bw-primary-btn" type="button" onClick={handleStartFaceDetection} disabled={!running || !backendOnline || detectionRunning || poseDetectionRunning || handDetectionRunning || faceDetectionBusy || connecting}>
                   <Eye size={15} /> {faceDetectionBusy ? "Enabling…" : "Enable face detection"}
                 </button>
               ) : (
@@ -378,7 +400,7 @@ function VisionWorkspace({ backendOnline }) {
               <div className="aura-vision-section-title">POSE & BODY GESTURES / OPENCV DNN</div>
               <p>Estimate 17 body landmarks and classify simple postures locally. This does not identify people.</p>
               {!poseDetectionRunning ? (
-                <button className="bw-primary-btn" type="button" onClick={handleStartPoseDetection} disabled={!running || !backendOnline || detectionRunning || faceDetectionRunning || poseDetectionBusy || connecting}>
+                <button className="bw-primary-btn" type="button" onClick={handleStartPoseDetection} disabled={!running || !backendOnline || detectionRunning || faceDetectionRunning || handDetectionRunning || poseDetectionBusy || connecting}>
                   <Activity size={15} /> {poseDetectionBusy ? "Enabling…" : "Enable pose detection"}
                 </button>
               ) : (
@@ -394,10 +416,30 @@ function VisionWorkspace({ backendOnline }) {
               <small className="aura-vision-model">OpenCV DNN · CPU · YOLOv8n-pose ONNX</small>
               <small className="aura-vision-model">16 posture classes · arm positions, crossed/clasped hands, balance and lower-body poses</small>
             </div>
+            <div className="aura-vision-face-controls">
+              <div className="aura-vision-section-title">HAND GESTURES / MEDIAPIPE</div>
+              <p>Track up to two hands with 21 landmarks each. Estimate finger states, static hand signs and approximate palm orientation locally.</p>
+              {!handDetectionRunning ? (
+                <button className="bw-primary-btn" type="button" onClick={handleStartHandDetection} disabled={!running || !backendOnline || detectionRunning || faceDetectionRunning || poseDetectionRunning || handDetectionBusy || connecting}>
+                  <Activity size={15} /> {handDetectionBusy ? "Enabling…" : "Enable hand gestures"}
+                </button>
+              ) : (
+                <button className="bw-primary-btn is-stop" type="button" onClick={handleStopHandDetection} disabled={handDetectionBusy}>
+                  <Square size={14} /> Disable hand gestures
+                </button>
+              )}
+              <div className="aura-vision-metrics">
+                <div><strong>{handDetection ? handDetection.hand_count : "—"}</strong><span>Hands</span></div>
+                <div><strong>{handDetection ? Number(handDetection.processing_ms || 0).toFixed(0) + " ms" : "—"}</strong><span>Processing</span></div>
+                <div><strong>21</strong><span>Landmarks</span></div>
+              </div>
+              <small className="aura-vision-model">MediaPipe Tasks · CPU · up to 2 hands</small>
+              <small className="aura-vision-model">Open palm, fist, pointing, victory, thumbs up/down, three/four fingers, OK and rock-on</small>
+            </div>
             <div className="aura-vision-face-controls aura-vision-scene-controls">
               <div className="aura-vision-section-title">SCENE UNDERSTANDING / WORLD ENTITIES</div>
               <p>Combine the latest object, face-location and pose observations into a structured scene summary.</p>
-              <button className="bw-primary-btn" type="button" onClick={handleUnderstandScene} disabled={!backendOnline || sceneBusy || (!detection && !faceDetection && !poseDetection)}>
+              <button className="bw-primary-btn" type="button" onClick={handleUnderstandScene} disabled={!backendOnline || sceneBusy || (!detection && !faceDetection && !poseDetection && !handDetection)}>
                 <Activity size={15} /> {sceneBusy ? "Understanding scene…" : "Understand current scene"}
               </button>
               {scene && (
@@ -415,7 +457,7 @@ function VisionWorkspace({ backendOnline }) {
             </div>
             <div className="aura-vision-privacy">
               <strong>Camera privacy</strong>
-              <p>AURA does not open a camera when this page loads. Camera access, object detection, face detection and pose detection require explicit actions. Each detection mode can be disabled at any time. Frames are processed locally and are not stored; face recognition is not implemented.</p>
+              <p>AURA does not open a camera when this page loads. Camera access, object detection, face detection, body-pose detection and hand-gesture detection require explicit actions. Each detection mode can be disabled at any time. Frames are processed locally and are not stored; face recognition is not implemented.</p>
             </div>
           </aside>
 
@@ -450,6 +492,23 @@ function VisionWorkspace({ backendOnline }) {
                       })}
                     </div>
                   )}
+                  {handDetectionRunning && handDetection && (
+                    <svg className="aura-vision-pose-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Hand landmark overlay">
+                      {handDetection.hands.map((hand) => (
+                        <g key={"hand-" + hand.hand_index}>
+                          {(hand.connections || []).map(([from, to]) => {
+                            const a = hand.landmarks[from], b = hand.landmarks[to];
+                            if (!a || !b) return null;
+                            return <line key={from + "-" + to} x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="#39e6ad" strokeWidth="0.0035" vectorEffect="non-scaling-stroke" />;
+                          })}
+                          {hand.landmarks.map((point, index) => (
+                            <circle key={index} cx={point.x} cy={point.y} r="0.0045" fill="#f8fbff" stroke="#39e6ad" strokeWidth="0.002" vectorEffect="non-scaling-stroke" />
+                          ))}
+                          <text x={hand.landmarks[0]?.x || 0} y={Math.max(0.025, (hand.landmarks[0]?.y || 0) - 0.025)} fill="#39e6ad" fontSize="0.025" stroke="#101820" strokeWidth="0.002" paintOrder="stroke">{hand.gesture?.replaceAll("_", " ")}</text>
+                        </g>
+                      ))}
+                    </svg>
+                  )}
                   {poseDetectionRunning && poseDetection && (
                     <svg className="aura-vision-pose-overlay" viewBox="0 0 1 1" preserveAspectRatio="none" aria-label="Human pose skeleton">
                       {poseDetection.people.map((person, personIndex) => {
@@ -481,16 +540,30 @@ function VisionWorkspace({ backendOnline }) {
               {detectionRunning && <span className="aura-vision-detect-dot"><ScanEye size={12} /> DETECTING OBJECTS</span>}
               {faceDetectionRunning && <span className="aura-vision-detect-dot is-face"><Eye size={12} /> FACE DETECTION</span>}
               {poseDetectionRunning && <span className="aura-vision-detect-dot is-face"><Activity size={12} /> POSE & GESTURES</span>}
+              {handDetectionRunning && <span className="aura-vision-detect-dot is-face"><Activity size={12} /> HAND GESTURES</span>}
             </div>
             <div className="aura-vision-preview-foot">
               <span>{lastUpdated ? `Last frame: ${lastUpdated}` : "No frames received"}</span>
-              <span>{poseDetectionRunning ? "OpenCV pose inference active" : faceDetectionRunning ? "Local face detection active" : detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
+              <span>{handDetectionRunning ? "MediaPipe hand landmarks active" : poseDetectionRunning ? "OpenCV pose inference active" : faceDetectionRunning ? "Local face detection active" : detectionRunning ? "YOLO inference active" : running ? "Preview refreshes automatically" : "Camera is stopped"}</span>
             </div>
             {faceDetection && faceDetection.faces.length > 0 && (
               <div className="aura-vision-detection-list">
                 <div className="aura-vision-section-title">FACE LOCATIONS</div>
                 <div className="aura-vision-detection-chips">
                   {faceDetection.faces.map((face, index) => <span key={face.detection_id}><strong>Face {index + 1}</strong> · detected</span>)}
+                </div>
+              </div>
+            )}
+            {handDetection && handDetection.hands.length > 0 && (
+              <div className="aura-vision-detection-list">
+                <div className="aura-vision-section-title">HAND GESTURES</div>
+                <div className="aura-vision-detection-chips">
+                  {handDetection.hands.map((hand) => (
+                    <span key={"hand-result-" + hand.hand_index}>
+                      <strong>{hand.handedness} hand</strong> · {(hand.gesture || "unknown").replaceAll("_", " ")}
+                      <small> · {hand.extended_fingers?.join(", ") || "no extended fingers"} · palm {hand.palm_orientation}</small>
+                    </span>
+                  ))}
                 </div>
               </div>
             )}
