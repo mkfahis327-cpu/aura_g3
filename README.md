@@ -76,7 +76,7 @@ python -m uvicorn backend.app.main:app --reload
 
 Install only what you need:
 - Voice: `pip install faster-whisper pyttsx3`
-- Vision metadata: `pip install opencv-python`
+- Vision metadata and hand landmarks: `pip install opencv-contrib-python mediapipe`
 - Webots: install Webots separately and implement/configure its controller bridge.
 
 ## Configurable voice commands
