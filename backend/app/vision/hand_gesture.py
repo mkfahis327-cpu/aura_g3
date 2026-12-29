@@ -28,7 +28,7 @@ def _distance(a, b):
     return ((a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2) ** 0.5
 
 
-def classify_hand_landmarks(points: list[dict], handedness: str = "Right") -> dict:
+def classify_hand_landmarks(points: list[dict], handedness: str = "Right", world_points: list[dict] | None = None) -> dict:
     """Classify a single 21-point hand using relative landmark geometry."""
     if len(points) != 21:
         raise ValueError("A hand must contain exactly 21 landmarks.")
@@ -185,7 +185,7 @@ class MediaPipeHandGestureDetector:
                 normalized = [{"x": round(float(p.x), 6), "y": round(float(p.y), 6), "z": round(float(p.z), 6)}
                               for p in landmarks]
                 world_points = [{"x": float(p.x), "y": float(p.y), "z": float(p.z)} for p in world]
-                classification = classify_hand_landmarks(world_points, handed)
+                classification = classify_hand_landmarks(normalized, handed, world_points)
                 hands.append({
                     "hand_index": index,
                     "handedness": handed,
