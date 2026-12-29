@@ -31,3 +31,36 @@ def test_hand_classifier_rejects_wrong_landmark_count():
     import pytest
     with pytest.raises(ValueError):
         classify_hand_landmarks([])
+
+
+def test_geometry_fallback_is_rotation_invariant():
+    from backend.app.vision.hand_gesture import classify_hand_landmarks
+
+    points = _hand({1, 2, 3, 4})
+    baseline = classify_hand_landmarks(points)["gesture"]
+
+    # Rotate all landmarks around the image plane; joint angles must not change.
+    import math
+    angle = math.radians(73)
+    cosine, sine = math.cos(angle), math.sin(angle)
+    rotated = []
+    for point in points:
+        x, y = point["x"] - 0.5, point["y"] - 0.5
+        rotated.append({
+            "x": 0.5 + x * cosine - y * sine,
+            "y": 0.5 + x * sine + y * cosine,
+            "z": point.get("z", 0.0),
+        })
+
+    assert classify_hand_landmarks(rotated)["gesture"] == baseline
+
+
+def test_pretrained_gesture_categories_are_mapped():
+    from backend.app.vision.hand_gesture import MODEL_GESTURES
+
+    assert MODEL_GESTURES["Open_Palm"] == "open_palm"
+    assert MODEL_GESTURES["Closed_Fist"] == "fist"
+    assert MODEL_GESTURES["Thumb_Up"] == "thumbs_up"
+    assert MODEL_GESTURES["Pointing_Up"] == "pointing"
+    assert MODEL_GESTURES["Victory"] == "victory"
+    assert MODEL_GESTURES["ILoveYou"] == "i_love_you"
