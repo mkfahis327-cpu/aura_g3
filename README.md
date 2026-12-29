@@ -22,7 +22,7 @@ The perception architecture, source/task contracts, privacy boundaries and 15-st
 
 Face detection is implemented with local OpenCV YuNet on OpenCV 5, with a legacy Haar fallback, explicit per-request consent, and no identity recognition. Download and verify the YuNet model using [Phase 3 Step 12 setup instructions](docs/PHASE_3_STEP_12_FACE_DETECTION.md).
 
-Pose estimation and basic body-posture classification use OpenCV DNN with a local YOLOv8n-pose ONNX model. The API returns normalized COCO-17 landmarks and conservative labels (arms raised, T-pose, hands on hips); it does not identify people or persist frames. See [Phase 3 Step 13 setup instructions](docs/PHASE_3_STEP_13_POSE_GESTURE.md).\n\n## Phase 2 Voice Intelligence
+Pose estimation and basic body-posture classification use OpenCV DNN with a local YOLOv8n-pose ONNX model. Fine-grained hand understanding is a separate MediaPipe Hand Landmarker pipeline that returns up to two hands, 21 landmarks per hand, finger states, static hand signs and an approximate palm orientation. Both are opt-in, process frames in memory and do not identify people. See [Phase 3 Step 13 body-pose setup](docs/PHASE_3_STEP_13_POSE_GESTURE.md) and [hand-gesture setup](docs/PHASE_3_STEP_13_HAND_GESTURES.md).\n\n## Phase 2 Voice Intelligence
 
 The chat composer includes microphone recording with local faster-whisper transcription, browser-based “Hey AURA” wake phrase detection, and local pyttsx3 speech playback. See [Phase 2 voice setup and limitations](docs/PHASE_2_VOICE_INTELLIGENCE.md). Voice packages are optional and must be installed separately.
 
@@ -104,7 +104,7 @@ pytest -q
 - `/api/memories`, `/api/memories/search`, `/api/memories/settings`
 - `/api/models`, `/api/providers`, `/api/providers/generate`
 - `/api/voice/transcribe`, `/api/voice/speak`
-- `/api/vision/inspect`, `/api/vision/ingest/image`, `/api/vision/ingest/video`\n- `/api/vision/usb/{status,start,frame,stop}`, `/api/vision/ip/{status,start,frame,stop}`, `/api/vision/detect/{status,image}`
+- `/api/vision/inspect`, `/api/vision/ingest/image`, `/api/vision/ingest/video`\n- `/api/vision/usb/{status,start,frame,stop}`, `/api/vision/ip/{status,start,frame,stop}`, `/api/vision/detect/{status,image}`, `/api/vision/hands/{status,detect}`
 - `/api/world/entities`, `/api/simulation/status`
 - `/api/agents`, `/api/agents/plan`
 - `/api/android/events`, `/api/audit`, `/api/system/capabilities`
