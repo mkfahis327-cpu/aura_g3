@@ -74,10 +74,16 @@ def classify_hand_landmarks(points: list[dict], handedness: str = "Right", world
     elif thumb and index and not middle and not ring and not pinky:
         gesture = "ok"
 
-    # Approximate palm normal from wrist->index MCP and wrist->pinky MCP
-    # in MediaPipe world coordinates. This is a coarse orientation hint only.
-    a = tuple(p[5][i] - p[0][i] for i in range(3))
-    b = tuple(p[17][i] - p[0][i] for i in range(3))
+    # Recognize an OK-style pinch when the thumb and index fingertips meet.
+    if _distance(p[4], p[8]) < palm_scale * 0.35 and middle and ring and pinky:
+        gesture = "ok"
+
+    # Approximate palm normal from world landmarks when available.
+    # This is a coarse orientation hint only.
+    orient = [(float(item["x"]), float(item["y"]), float(item.get("z", 0)))
+              for item in (world_points or points)]
+    a = tuple(orient[5][i] - orient[0][i] for i in range(3))
+    b = tuple(orient[17][i] - orient[0][i] for i in range(3))
     normal = (
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -191,6 +197,7 @@ class MediaPipeHandGestureDetector:
                     "handedness": handed,
                     "handedness_confidence": round(score, 4),
                     **classification,
+                    "connections": HAND_CONNECTIONS,
                     "landmarks": [
                         {**point, "pixel_x": round(point["x"] * width, 2),
                          "pixel_y": round(point["y"] * height, 2)}
