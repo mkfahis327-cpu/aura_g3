@@ -8,7 +8,7 @@ pytest>=8.0,<10.0
 # Optional local features:
 # faster-whisper>=1.0
 # pyttsx3>=2.90
-openwakeword>=0.6.0,<1.0
+# openwakeword>=0.6.0,<1.0  # Optional wake-word engine; tflite-runtime is not published for all Python versions.
 # opencv-python>=4.9
 opencv-contrib-python>=4.9,<6.0
 mediapipe>=0.10.30,<0.11
