@@ -109,6 +109,10 @@ pytest -q
 - `/api/agents`, `/api/agents/plan`
 - `/api/android/events`, `/api/audit`, `/api/system/capabilities`
 
+## AURA Secure – Website Security Scanner
+
+The opt-in Security tab adds a passive public-website assessment using the existing FastAPI, HTTPX, Pydantic, SQLite, and React/Vite stack. It checks TLS, HTTPS usage, common security headers, and HTTP response status; stores scan history; and exports JSON findings. It intentionally does not perform exploit attempts, port scans, crawling, or source-code execution. Read [AURA Secure documentation](docs/AURA_SECURE.md) for endpoints, limitations, and deployment safeguards.
+
 ## Security
 
 Read [docs/SECURITY.md](docs/SECURITY.md). Never commit real API keys. The agent baseline proposes plans but does not run arbitrary commands or control physical actuators. Do not expose the development server publicly without authentication, HTTPS and firewall controls.
