@@ -1,0 +1,55 @@
+.aura-security-page{width:100%;height:100%;overflow:auto;padding:34px clamp(16px,4vw,52px) 56px;color:var(--text-primary,#f4f4f5);background:var(--bg-primary,#09090b)}
+.aura-security-page>*{max-width:920px;margin-left:auto;margin-right:auto}
+.aura-security-heading{display:flex;align-items:center;gap:14px;margin-bottom:26px}
+.aura-security-icon{width:48px;height:48px;display:grid;place-items:center;border:1px solid var(--border-color,#333);border-radius:14px;background:var(--surface-secondary,#18181b)}
+.aura-security-eyebrow{margin:0 0 4px;color:#8b8b96;font-size:10px;font-weight:700;letter-spacing:.13em}
+.aura-security-heading h1{margin:0;font-size:25px;letter-spacing:-.03em}
+.aura-security-subtitle{margin:5px 0 0;color:#a1a1aa;font-size:13px}
+.aura-security-panel,.aura-security-score-panel{margin-top:15px;padding:20px;border:1px solid var(--border-color,#303036);border-radius:15px;background:var(--surface-primary,#111113)}
+.aura-security-panel-title{display:flex;align-items:center;gap:11px}
+.aura-security-panel-title>div{display:flex;flex-direction:column;gap:3px}
+.aura-security-panel-title strong{font-size:14px}
+.aura-security-panel-title span{font-size:11px;color:#8b8b96}
+.aura-security-form{margin-top:20px}
+.aura-security-form label{display:block;margin-bottom:8px;color:#d4d4d8;font-size:12px;font-weight:600}
+.aura-security-input-row{display:flex;gap:9px}
+.aura-security-input-row input{min-width:0;flex:1;padding:12px 14px;border:1px solid #3f3f46;border-radius:10px;background:#09090b;color:#fff;font-size:13px;outline:none}
+.aura-security-input-row input:focus{border-color:#a1a1aa}
+.aura-security-input-row button,.aura-security-download{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:0 15px;border:1px solid #e4e4e7;border-radius:10px;background:#f4f4f5;color:#09090b;font-size:12px;font-weight:700;white-space:nowrap}
+.aura-security-input-row button:disabled{opacity:.5;cursor:not-allowed}
+.aura-security-hint{display:flex;align-items:center;gap:6px;margin:11px 0 0;color:#85858e;font-size:11px}
+.aura-security-error{margin:10px 0 0;color:#f87171;font-size:12px}
+.aura-security-results{margin-top:22px}
+.aura-security-score-panel{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(115deg,#17171b,#101014)}
+.aura-security-score{margin:6px 0;font-size:42px;font-weight:750;letter-spacing:-.06em}
+.aura-security-score small{margin-left:4px;color:#8b8b96;font-size:15px;font-weight:500}
+.aura-security-score-panel>div:first-child>strong{font-size:13px}
+.aura-security-score-panel p{margin:7px 0 0;color:#9ca3af;font-size:12px;overflow-wrap:anywhere}
+.aura-security-score-mark{color:#a1a1aa;padding:14px;border:1px solid #393940;border-radius:50%}
+.aura-security-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
+.aura-security-stats>div{display:flex;flex-direction:column;gap:5px;padding:14px;border:1px solid var(--border-color,#303036);border-radius:12px;background:var(--surface-primary,#111113)}
+.aura-security-stats strong{font-size:22px}.aura-security-stats span{font-size:11px;color:#9ca3af}
+.aura-security-section-title{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.aura-security-panel h2{margin:0 0 13px;font-size:14px}
+.aura-security-section-title h2{margin:0}
+.aura-security-download{padding:8px 11px;background:transparent;color:#d4d4d8;border-color:#3f3f46}
+.aura-security-finding{display:grid;grid-template-columns:9px minmax(0,1fr);gap:12px;padding:15px 0;border-bottom:1px solid #27272a}
+.aura-security-finding:last-child{border-bottom:0;padding-bottom:0}
+.aura-severity-dot{width:8px;height:8px;margin-top:5px;border-radius:50%;background:#a1a1aa}
+.aura-severity-dot.critical,.aura-severity-dot.high{background:#ef4444}.aura-severity-dot.medium{background:#f59e0b}.aura-severity-dot.low{background:#60a5fa}
+.aura-security-finding-title{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.aura-security-finding-title strong{font-size:12px}
+.aura-severity-label{padding:3px 7px;border-radius:5px;background:#27272a;color:#d4d4d8;font-size:9px;font-weight:700;text-transform:uppercase}
+.aura-severity-label.critical,.aura-severity-label.high{background:#451a1a;color:#fca5a5}.aura-severity-label.medium{background:#422006;color:#fcd34d}.aura-severity-label.low{background:#172554;color:#93c5fd}
+.aura-security-finding p{margin:7px 0;color:#c4c4cc;font-size:12px;line-height:1.5}
+.aura-security-finding small{color:#92929b;font-size:11px;line-height:1.5}
+.aura-security-empty{display:flex;align-items:center;gap:8px;color:#86efac;font-size:12px}
+.aura-security-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.aura-security-check{display:grid;grid-template-columns:17px minmax(0,1fr);gap:5px 8px;align-items:center;padding:10px;border:1px solid #29292f;border-radius:9px;color:#a1a1aa}
+.aura-security-check span{color:#e4e4e7;font-size:11px;overflow-wrap:anywhere}
+.aura-security-check small{grid-column:2;color:#85858e;font-size:10px;line-height:1.4}
+.aura-security-check:has(svg:first-child){color:#86efac}
+.aura-security-meta,.aura-security-disclaimer{margin:12px 0 0;color:#777780;font-size:10px;line-height:1.6}
+.aura-spin{animation:aura-security-spin 1s linear infinite}
+@keyframes aura-security-spin{to{transform:rotate(360deg)}}
+@media(max-width:620px){.aura-security-page{padding:22px 13px 40px}.aura-security-input-row{flex-direction:column}.aura-security-input-row button{min-height:42px}.aura-security-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.aura-security-checks{grid-template-columns:1fr}.aura-security-score-panel{padding:16px}.aura-security-score{font-size:36px}}
