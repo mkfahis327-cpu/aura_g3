@@ -9,6 +9,7 @@ import ModelSelector from "./components/ModelSelector";
 import Dropdown from "./components/Dropdown";
 import DotMatrixPulse from "./components/DotMatrixPulse";
 import VisionWorkspace from "./components/VisionWorkspace";
+import SecurityScanner from "./components/SecurityScanner";
 import {
   checkBackend,
   getConversations,
@@ -322,6 +323,15 @@ function App() {
               <button
                 type="button"
                 role="tab"
+                aria-selected={activeTab === "security"}
+                className={`gpt-top-tab ${activeTab === "security" ? "is-active" : ""}`}
+                onClick={() => setActiveTab("security")}
+              >
+                Security
+              </button>
+              <button
+                type="button"
+                role="tab"
                 aria-selected={activeTab === "core"}
                 className={`gpt-top-tab ${activeTab === "core" ? "is-active" : ""}`}
                 onClick={() => setActiveTab("core")}
@@ -376,6 +386,8 @@ function App() {
             </div>
           </div>
         )}
+
+        {activeTab === "security" && <SecurityScanner backendOnline={backendOnline} />}
 
         {activeTab === "world" && <WorldView backendOnline={backendOnline} />}
 
