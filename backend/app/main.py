@@ -11,6 +11,7 @@ from backend.app.db.database import initialize_database
 from backend.app.db.migrations import initialize_platform_tables
 from backend.app.routers.api import router
 from backend.app.routers.platform import router as platform_router
+from backend.app.security_scanner.router import router as security_router, initialize_security_scanner
 
 
 settings = get_settings()
@@ -20,6 +21,7 @@ settings = get_settings()
 async def lifespan(app: FastAPI):
     initialize_database()
     initialize_platform_tables()
+    initialize_security_scanner()
     yield
 
 
@@ -39,6 +41,7 @@ app.add_middleware(
 )
 app.include_router(router)
 app.include_router(platform_router)
+app.include_router(security_router)
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
 REACT_FRONTEND_DIR = FRONTEND_DIR / "react-dist"
